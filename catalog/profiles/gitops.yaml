@@ -1,0 +1,11 @@
+apiVersion: hangar/v1alpha1
+kind: Profile
+metadata:
+  name: gitops
+  title: GitOps
+  description: Argo CD, Argo Rollouts and a Gitea server for GitOps repositories, the stand-in for OpenShift GitOps.
+spec:
+  modules:
+    - argocd
+    - argo-rollouts
+    - gitea

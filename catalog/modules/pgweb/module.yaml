@@ -1,0 +1,25 @@
+apiVersion: hangar/v1alpha1
+kind: Module
+metadata:
+  name: pgweb
+  title: pgweb
+  description: Web console for the lab's PostgreSQL database; browse tables and run queries.
+  category: data
+  equivalents: {openshift: pgAdmin (community), gcp: Cloud SQL Studio}
+  docs: https://github.com/sosedoff/pgweb
+spec:
+  namespace: data
+  dependsOn: [postgres, gateway]
+  resources: {cpu: 10m, memory: 32Mi}
+  manifests:
+    - file: pgweb.yaml
+  endpoints:
+    - name: ui
+      title: pgweb (PostgreSQL console)
+      host: db
+      service: pgweb
+      port: 8081
+      credentials:
+        username: admin
+        secret: pgweb-auth
+        passwordKey: password

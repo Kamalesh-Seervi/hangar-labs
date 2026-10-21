@@ -1,0 +1,18 @@
+apiVersion: hangar/v1alpha1
+kind: Module
+metadata:
+  name: openshift-scc
+  title: OpenShift security context constraints
+  description: OpenShift's restricted-v2 and anyuid SCCs, emulated with native Kubernetes admission policies (CEL, no webhooks). Namespaces labeled hangar.dev/scc=restricted-v2 run pods as an arbitrary UID with root group, no privilege escalation and no capabilities, and reject root, privileged and host access, so images that only work as root fail here the way they fail on OpenShift.
+  category: security
+  equivalents: {openshift: Security context constraints (restricted-v2, anyuid), gcp: GKE Pod Security / Policy Controller}
+  docs: https://docs.redhat.com/en/documentation/openshift_container_platform/latest/html/authentication_and_authorization/managing-pod-security-policies
+spec:
+  namespace: scc-demo
+  # No pods: the policies run inside the API server.
+  resources: {cpu: 1m, memory: 1Mi}
+  manifests:
+    - file: policies.yaml
+    - file: project.yaml
+  health:
+    timeout: 2m

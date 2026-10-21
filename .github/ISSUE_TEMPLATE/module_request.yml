@@ -1,0 +1,23 @@
+name: Module request
+description: Propose a tool for the catalog
+labels: [catalog]
+body:
+  - type: input
+    id: tool
+    attributes:
+      label: Tool
+      placeholder: Tekton Pipelines
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it belongs in a DevOps lab
+      description: What would you practice with it? What is its OpenShift or GCP equivalent?
+    validations:
+      required: true
+  - type: input
+    id: chart
+    attributes:
+      label: Helm chart or manifests
+      placeholder: https://charts.example.com (chart name, version)

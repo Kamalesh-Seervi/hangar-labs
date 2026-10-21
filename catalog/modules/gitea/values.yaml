@@ -1,0 +1,34 @@
+# Single-pod Gitea with SQLite: no external database or cache for a lab.
+replicaCount: 1
+postgresql-ha:
+  enabled: false
+postgresql:
+  enabled: false
+valkey-cluster:
+  enabled: false
+valkey:
+  enabled: false
+persistence:
+  enabled: true
+  size: 2Gi
+gitea:
+  admin:
+    existingSecret: gitea-admin
+    email: "hangar@{{ .Domain }}"
+  config:
+    server:
+      DOMAIN: {{ host "gitea" }}
+      ROOT_URL: {{ url "gitea" }}/
+      SSH_DOMAIN: {{ host "gitea" }}
+    database:
+      DB_TYPE: sqlite3
+    session:
+      PROVIDER: memory
+    cache:
+      ADAPTER: memory
+    queue:
+      TYPE: level
+    service:
+      DISABLE_REGISTRATION: true
+resources:
+  requests: {cpu: 50m, memory: 128Mi}

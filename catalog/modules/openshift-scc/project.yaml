@@ -1,0 +1,11 @@
+# An OpenShift-like project to try the policies in, with the annotations
+# OpenShift assigns to every project.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .Namespace }}
+  labels:
+    hangar.dev/scc: restricted-v2
+  annotations:
+    openshift.io/sa.scc.uid-range: 1000680000/10000
+    openshift.io/sa.scc.supplemental-groups: 1000680000/10000

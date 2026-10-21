@@ -1,0 +1,432 @@
+package views
+
+import "strings"
+
+// NoLab is shown on pages that need a lab when there is none.
+templ NoLab(p Page, h Head) {
+	@Layout(p) {
+		@PageHead(h)
+		<div class="panel">
+			@Empty("boxes", "No lab yet", "This page works on a lab. Create one first.") {
+				<a class="btn btn-primary" href="/labs/new">
+					@Icon("plus")
+					New lab
+				</a>
+			}
+		</div>
+	}
+}
+
+// CloudRunPage lists the lab's Cloud Run services.
+templ CloudRunPage(p Page, v CloudRunView) {
+	@Layout(p) {
+		@PageHead(Head{Eyebrow: "Platform · " + v.Lab, Icon: "cloud", Title: "Cloud Run", Sub: "Cloud Run services run in the lab on Knative Serving: same YAML, revisions, traffic splits and scale to zero."}) {
+			if v.Available {
+				<button class="btn btn-primary" hx-get="/cloudrun/deploy" hx-target="#overlay">
+					@Icon("rocket")
+					Deploy service
+				</button>
+			}
+		}
+		if !v.Available {
+			@Alert("info", "Cloud Run is not installed in this lab", "Add the gcp profile to the lab's blueprint (Blueprint tab) and apply it.") {
+				<div class="mt-s"><a class="btn btn-sm" href={ templ.URL("/labs/" + v.Lab + "/blueprint") }>Edit blueprint</a></div>
+			}
+		} else if v.Error != "" {
+			@Alert("bad", "", v.Error)
+		} else {
+			<div class="panel flush" id="cloudrun-list">
+				if len(v.Services) == 0 {
+					@Empty("cloud", "No services yet", "Deploy an image, or paste the YAML of an existing Cloud Run service (gcloud run services describe NAME --format export).") {
+						<button class="btn btn-primary" hx-get="/cloudrun/deploy" hx-target="#overlay">Deploy service</button>
+					}
+				} else {
+					<div class="table-wrap">
+						<table class="table">
+							<thead><tr><th>Service</th><th>Status</th><th>URL</th><th>Revision</th><th>Image</th><th></th></tr></thead>
+							<tbody>
+								for _, s := range v.Services {
+									<tr>
+										<td class="title-cell"><strong>{ s.Name }</strong><div class="small muted mono">{ s.Namespace }</div></td>
+										<td>
+											if s.Ready {
+												@Status("ready")
+											} else {
+												@Status("pending")
+												<div class="small muted break">{ s.Reason }</div>
+											}
+										</td>
+										<td class="mono small">
+											if s.URL != "" {
+												<a href={ templ.URL(s.URL) } target="_blank" rel="noopener noreferrer">{ s.URL }</a>
+											}
+										</td>
+										<td class="mono small">{ s.Revision }</td>
+										<td class="mono small break">{ s.Image }</td>
+										<td class="actions">
+											<div class="row tight nowrap end">
+												if s.URL != "" {
+													@CopyText(s.URL, "Copy URL")
+												}
+												<button class="btn btn-sm btn-ghost btn-icon" hx-post={ "/cloudrun/" + s.Namespace + "/" + s.Name + "/delete" } hx-confirm={ "Delete service " + s.Name + "?" } data-confirm-label="Delete" data-danger aria-label="Delete">
+													@Icon("trash")
+												</button>
+											</div>
+										</td>
+									</tr>
+								}
+							</tbody>
+						</table>
+					</div>
+				}
+			</div>
+		}
+	}
+}
+
+// CloudRunDeployModal deploys from a form or from Cloud Run YAML.
+templ CloudRunDeployModal(f CloudRunForm) {
+	<dialog class="modal wide" data-autoshow data-remove-on-close id="cloudrun-form" aria-labelledby="cr-title">
+		<form hx-post="/cloudrun/deploy" hx-target="#cloudrun-form" hx-swap="outerHTML">
+			<div class="modal-head">
+				@Icon("rocket")
+				<h2 id="cr-title">Deploy to { f.Lab }</h2>
+				<button class="btn btn-ghost btn-icon btn-sm" type="button" data-close aria-label="Close">
+					@Icon("x")
+				</button>
+			</div>
+			<div class="modal-body stack">
+				if f.Error != "" {
+					@FormError(f.Error, f.Hints)
+				}
+				<div class="segmented" role="tablist">
+					<label><input type="radio" name="mode" value="form" checked?={ f.Mode != "yaml" } hx-get="/cloudrun/deploy" hx-target="#cloudrun-form" hx-swap="outerHTML" hx-include="closest form"/>From an image</label>
+					<label><input type="radio" name="mode" value="yaml" checked?={ f.Mode == "yaml" } hx-get="/cloudrun/deploy" hx-target="#cloudrun-form" hx-swap="outerHTML" hx-include="closest form"/>From Cloud Run YAML</label>
+				</div>
+				if f.Mode == "yaml" {
+					<div class="field">
+						<label for="cr-yaml" class="req">Service YAML</label>
+						<textarea class="input mono" id="cr-yaml" name="yaml" rows="14" placeholder="gcloud run services describe NAME --format export" spellcheck="false">{ f.YAML }</textarea>
+					</div>
+					<div class="field">
+						<label for="cr-image2">Image override</label>
+						<input class="input mono" id="cr-image2" name="image" value={ f.Image } placeholder="localhost:5001/orders:dev"/>
+						<span class="help">Optional: replaces the first container's image, for example one you pushed to the lab registry.</span>
+					</div>
+				} else {
+					<div class="form-grid">
+						<div class="field">
+							<label for="cr-name" class="req">Name</label>
+							<input class="input mono" id="cr-name" name="name" value={ f.Name } required placeholder="hello"/>
+						</div>
+						<div class="field">
+							<label for="cr-ns">Namespace</label>
+							<input class="input mono" id="cr-ns" name="namespace" value={ f.Namespace } placeholder="cloudrun"/>
+						</div>
+						<div class="field span-2">
+							<label for="cr-image" class="req">Image</label>
+							<input class="input mono" id="cr-image" name="image" value={ f.Image } required placeholder="gcr.io/knative-samples/helloworld-go or localhost:5001/app:dev"/>
+						</div>
+						<div class="field span-2">
+							<label for="cr-env">Environment</label>
+							<textarea class="input mono" id="cr-env" name="env" rows="3" placeholder="TARGET=lab (one per line)">{ f.Env }</textarea>
+						</div>
+						<div class="field span-2">
+							<label for="cr-args">Arguments</label>
+							<input class="input mono" id="cr-args" name="args" value={ f.Args } placeholder="--flag value (space-separated)"/>
+						</div>
+						<div class="field">
+							<label for="cr-port">Container port</label>
+							<input class="input" id="cr-port" name="port" type="number" min="0" max="65535" value={ itoa(f.Port) }/>
+						</div>
+						<div class="field">
+							<label for="cr-conc">Concurrency</label>
+							<input class="input" id="cr-conc" name="concurrency" type="number" min="0" value={ itoa(f.Concurrency) }/>
+						</div>
+						<div class="field">
+							<label for="cr-min">Min instances</label>
+							<input class="input" id="cr-min" name="minInstances" type="number" min="0" value={ itoa(f.MinInstances) }/>
+						</div>
+						<div class="field">
+							<label for="cr-max">Max instances</label>
+							<input class="input" id="cr-max" name="maxInstances" type="number" min="0" value={ itoa(f.MaxInstances) }/>
+						</div>
+						<div class="field">
+							<label for="cr-cpu">CPU limit</label>
+							<input class="input mono" id="cr-cpu" name="cpu" value={ f.CPU } placeholder="1 or 500m"/>
+						</div>
+						<div class="field">
+							<label for="cr-mem">Memory limit</label>
+							<input class="input mono" id="cr-mem" name="memory" value={ f.Memory } placeholder="512Mi"/>
+						</div>
+					</div>
+				}
+			</div>
+			<div class="modal-foot">
+				<button class="btn" type="button" data-close>Cancel</button>
+				<button class="btn btn-primary" type="submit">
+					@Icon("rocket")
+					Deploy
+				</button>
+			</div>
+		</form>
+	</dialog>
+}
+
+// GCPPage shows the emulators and the server's forwards.
+templ GCPPage(p Page, v GCPView) {
+	@Layout(p) {
+		@PageHead(Head{Eyebrow: "Platform · " + v.Lab, Icon: "cloud-cog", Title: "GCP emulators", Sub: "Pub/Sub, Firestore, Spanner, Cloud Storage and BigQuery in the lab: code written for GCP runs without a project."}) {
+			if v.Available {
+				if v.Forward != nil && (v.Forward.State == "forwarding" || v.Forward.State == "starting") {
+					<button class="btn btn-danger" hx-post="/gcp/forward/stop">
+						@Icon("square")
+						Stop forwarding
+					</button>
+				} else {
+					<button class="btn btn-primary" hx-post="/gcp/forward/start">
+						@Icon("cable")
+						Forward to this machine
+					</button>
+				}
+			}
+		}
+		if !v.Available {
+			@Alert("info", "The emulators are not installed in this lab", "Add the gcp profile to the lab's blueprint and apply it.") {
+				<div class="mt-s"><a class="btn btn-sm" href={ templ.URL("/labs/" + v.Lab + "/blueprint") }>Edit blueprint</a></div>
+			}
+		} else {
+			<div class="grid cols-2">
+				<div class="panel">
+					<div class="panel-head">
+						<h2>
+							@Icon("container")
+							From workloads in the lab
+						</h2>
+						@CopyButton("gcp-in", "Copy")
+					</div>
+					<div class="panel-body">
+						<pre class="code" id="gcp-in">{ exports(v.InCluster) }</pre>
+					</div>
+				</div>
+				<div class="panel">
+					<div class="panel-head">
+						<h2>
+							@Icon("monitor")
+							From this machine
+						</h2>
+						if v.Forward != nil && v.Forward.State == "forwarding" {
+							@CopyButton("gcp-local", "Copy")
+						}
+					</div>
+					<div class="panel-body stack">
+						if v.Forward != nil && v.Forward.State == "forwarding" {
+							<div class="row"><span class="lamp ok live"></span> Forwarding { itoa(v.Forward.Count) } emulators from this server</div>
+							<pre class="code" id="gcp-local">{ exports(v.Forward.Vars) }</pre>
+							for _, s := range v.Forward.Skipped {
+								<div class="small warn-text">{ s }</div>
+							}
+						} else {
+							if v.Forward != nil && v.Forward.Error != "" {
+								@Alert("bad", "The last forward failed", v.Forward.Error)
+							}
+							<p class="muted">Start forwarding to reach the emulators on localhost. The forward runs in this server until you stop it (or the server stops); the CLI alternative is <span class="inline-code">hangar gcp forward</span>.</p>
+						}
+					</div>
+				</div>
+			</div>
+		}
+	}
+}
+
+func exports(vars []KV) string {
+	var b strings.Builder
+	for _, v := range vars {
+		b.WriteString("export " + v.Key + "=" + v.Value + "\n")
+	}
+	return strings.TrimRight(b.String(), "\n")
+}
+
+// IaCPage scaffolds and plans OpenTofu/Terraform projects.
+templ IaCPage(p Page, v IaCView) {
+	@Layout(p) {
+		@PageHead(Head{Eyebrow: "Platform · " + v.Lab, Icon: "file-code", Title: "Infrastructure as code", Sub: "OpenTofu and Terraform projects wired to the lab, plan summaries that never show values, and drift detection."})
+		<div class="grid cols-2">
+			<form class="panel" hx-post="/iac/init" hx-swap="none">
+				<div class="panel-head">
+					<h2>
+						@Icon("folder-git-2")
+						New project
+					</h2>
+				</div>
+				<div class="panel-body stack">
+					<div class="field">
+						<label for="iac-dir" class="req">Directory</label>
+						<input class="input mono" id="iac-dir" name="dir" value={ v.Dir } required/>
+						<span class="help">Created if missing. Existing files are kept unless you overwrite them.</span>
+					</div>
+					<div class="form-grid">
+						<div class="field">
+							<label for="iac-name">Project name</label>
+							<input class="input mono" id="iac-name" name="name" value={ v.Name } placeholder="the directory name"/>
+						</div>
+						<div class="field">
+							<label for="iac-tool">Tool</label>
+							<select class="input" id="iac-tool" name="tool">
+								<option value="">Detect ({ or(v.Detected, "none installed") })</option>
+								for _, t := range v.Tools {
+									<option value={ t } selected?={ t == v.Tool }>{ t }</option>
+								}
+							</select>
+						</div>
+					</div>
+					<label class="switch">
+						<input type="checkbox" name="force" value="true"/>
+						<span class="track"></span>
+						Overwrite existing files
+					</label>
+					<div class="form-actions">
+						<button class="btn btn-primary" type="submit">
+							@Icon("plus")
+							Create project
+						</button>
+					</div>
+				</div>
+			</form>
+			<form class="panel" hx-post="/iac/plan" hx-swap="none">
+				<div class="panel-head">
+					<h2>
+						@Icon("git-compare")
+						Plan and drift
+					</h2>
+				</div>
+				<div class="panel-body stack">
+					<div class="field">
+						<label for="iac-plan-dir" class="req">Project directory</label>
+						<input class="input mono" id="iac-plan-dir" name="dir" value={ v.Dir } required/>
+					</div>
+					<div class="segmented">
+						<label><input type="radio" name="mode" value="plan" checked/>Plan</label>
+						<label><input type="radio" name="mode" value="drift"/>Drift check (refresh only)</label>
+					</div>
+					<p class="small muted">Runs as a job: the summary lists what would change, never the values (plans can contain secrets).</p>
+					<div class="form-actions">
+						<button class="btn btn-primary" type="submit">
+							@Icon("play")
+							Run
+						</button>
+					</div>
+				</div>
+			</form>
+		</div>
+		<div class="panel flush mt">
+			<div class="panel-head">
+				<h2>
+					@Icon("list-checks")
+					Recent runs
+				</h2>
+			</div>
+			@JobTable(v.Runs)
+		</div>
+	}
+}
+
+// CatalogPage lists profiles and modules.
+templ CatalogPage(p Page, v CatalogView) {
+	@Layout(p) {
+		@PageHead(Head{Eyebrow: "Platform", Icon: "package", Title: "Catalog", Sub: "Modules hangar can install, pinned and pre-wired, with their OpenShift and GCP equivalents. Profiles group them."}) {
+			<input class="input filter-input" data-search data-filter=".module-card" placeholder="Filter modules…" aria-label="Filter modules"/>
+		}
+		<h4 class="mb-s">Profiles</h4>
+		<div class="grid auto-s">
+			for _, pr := range v.Profiles {
+				<div class="panel">
+					<div class="panel-body stack tight">
+						<div class="row between">
+							<strong>{ pr.Title }</strong>
+							<span class="tag">{ pr.Name }</span>
+						</div>
+						<p class="small muted">{ pr.Description }</p>
+						<div class="row tight">
+							for _, m := range pr.Modules {
+								<span class="badge outline mono">{ m }</span>
+							}
+						</div>
+					</div>
+				</div>
+			}
+		</div>
+		<h4 class="mb-s mt">Modules</h4>
+		<div class="grid auto">
+			for _, m := range v.Modules {
+				<button class="module-card" type="button" hx-get={ "/catalog/" + m.Name } hx-target="#overlay">
+					<div class="head">
+						<span class="item-icon accent">
+							@Icon("package", "sm")
+						</span>
+						<div class="grow">
+							<strong>{ m.Title }</strong>
+							<div class="small muted mono">{ m.Name } · { m.Version }</div>
+						</div>
+						if m.Installed {
+							<span class="badge ok">in lab</span>
+						}
+					</div>
+					<div class="desc">{ m.Description }</div>
+					<div class="foot">
+						<span class="tag">{ m.Category }</span>
+						<span class="tag">{ m.CPU } CPU · { m.Memory }</span>
+						for _, pr := range m.Profiles {
+							<span class="badge outline">{ pr }</span>
+						}
+					</div>
+				</button>
+			}
+		</div>
+	}
+}
+
+// ModuleDrawer shows one module.
+templ ModuleDrawer(m CatalogModule) {
+	@Drawer(m.Title, "package") {
+		<div class="stack">
+			<div class="row">
+				<span class="tag">{ m.Name }</span>
+				<span class="tag">{ m.Version }</span>
+				<span class="tag">{ m.Category }</span>
+				if m.Installed {
+					<span class="badge ok">installed in the current lab</span>
+				}
+			</div>
+			<p class="text-2">{ m.Description }</p>
+			<dl class="dl">
+				<dt>Requests</dt>
+				<dd class="mono">{ m.CPU } CPU · { m.Memory }</dd>
+				if m.OpenShift != "" {
+					<dt>OpenShift</dt>
+					<dd>{ m.OpenShift }</dd>
+				}
+				if m.GCP != "" {
+					<dt>GCP</dt>
+					<dd>{ m.GCP }</dd>
+				}
+				<dt>Profiles</dt>
+				<dd>{ joinOr(m.Profiles, "none: enable it in a blueprint") }</dd>
+				<dt>Depends on</dt>
+				<dd class="mono">{ joinOr(m.DependsOn, "–") }</dd>
+				if len(m.Endpoints) > 0 {
+					<dt>Endpoints</dt>
+					<dd class="mono">{ strings.Join(m.Endpoints, ", ") }</dd>
+				}
+				if m.Docs != "" {
+					<dt>Docs</dt>
+					<dd><a href={ templ.URL(m.Docs) } target="_blank" rel="noopener noreferrer">{ m.Docs }</a></dd>
+				}
+			</dl>
+			<div>
+				<h4 class="mb-s">Enable it in a blueprint</h4>
+				@Code("module-snippet", "spec:\n  modules:\n    "+m.Name+":\n      enabled: true", true)
+			</div>
+		</div>
+	}
+}

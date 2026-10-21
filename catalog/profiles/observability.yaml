@@ -1,0 +1,12 @@
+apiVersion: hangar/v1alpha1
+kind: Profile
+metadata:
+  name: observability
+  title: Observability
+  description: Prometheus, Alertmanager and Grafana with Loki logs, Tempo traces and an OpenTelemetry Collector, wired together. The signal sources for hangar's AIOps engine.
+spec:
+  modules:
+    - kube-prometheus-stack
+    - loki
+    - tempo
+    - opentelemetry-collector

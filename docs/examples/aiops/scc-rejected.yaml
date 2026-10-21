@@ -1,0 +1,30 @@
+# A workload that only runs as root, deployed into an OpenShift-like project
+# (the ocp-like profile's scc-demo namespace). Its pods are rejected at
+# admission, so the Deployment silently stays at 0 pods: a classic
+# OpenShift migration surprise.
+#
+#   kubectl apply -f scc-rejected.yaml
+#   hangar problems                    # "Deployment scc-demo/legacy cannot create pods"
+#   hangar problems show <ID>          # the SCC message and how to fix it
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: legacy
+  namespace: scc-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: legacy}
+  template:
+    metadata:
+      labels: {app: legacy}
+    spec:
+      securityContext:
+        runAsUser: 0
+      containers:
+        - name: legacy
+          image: docker.io/library/busybox:1.37
+          command: [sleep, "3600"]
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {memory: 32Mi}

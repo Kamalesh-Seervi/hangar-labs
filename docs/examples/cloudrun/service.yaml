@@ -1,0 +1,52 @@
+# A Cloud Run service as 'gcloud run services describe orders --format export'
+# prints it, including settings that only exist on Google Cloud.
+#
+#   kubectl -n cloudrun create secret generic orders-api-key --from-literal=latest=dev-key
+#   hangar cloudrun deploy -f service.yaml --image gcr.io/knative-samples/helloworld-go
+#   curl -k "$(hangar cloudrun url orders)"        # Hello orders!
+#
+# hangar deploys it to Knative in the lab. Cloud SQL, the VPC connector, the
+# Google service account and other Google-only settings are removed, and each
+# gets a note with the lab's equivalent. The Secret Manager reference becomes
+# a Kubernetes Secret with the same name and key, created above. --image swaps
+# in an image the lab can pull; leave it out to keep the original.
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: orders
+  labels:
+    cloud.googleapis.com/location: us-central1
+  annotations:
+    run.googleapis.com/ingress: all
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/maxScale: "5"
+        run.googleapis.com/cloudsql-instances: my-project:us-central1:orders-db
+        run.googleapis.com/vpc-access-connector: projects/my-project/locations/us-central1/connectors/default
+        run.googleapis.com/execution-environment: gen2
+    spec:
+      containerConcurrency: 80
+      timeoutSeconds: 300
+      serviceAccountName: orders@my-project.iam.gserviceaccount.com
+      containers:
+        - image: us-docker.pkg.dev/my-project/apps/orders:1.4.2
+          ports:
+            - name: http1
+              containerPort: 8080
+          env:
+            - name: TARGET
+              value: orders
+            - name: API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: orders-api-key
+                  key: latest
+          resources:
+            limits:
+              cpu: 1000m
+              memory: 512Mi
+  traffic:
+    - percent: 100
+      latestRevision: true

@@ -1,0 +1,13 @@
+apiVersion: hangar/v1alpha1
+kind: Profile
+metadata:
+  name: base
+  title: Base platform
+  description: Gateway with HTTPS for every lab endpoint, cert-manager with the lab CA, metrics-server and a demo app. Always installed.
+spec:
+  modules:
+    - cert-manager
+    - envoy-gateway
+    - gateway
+    - metrics-server
+    - podinfo

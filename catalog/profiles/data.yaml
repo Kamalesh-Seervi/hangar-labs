@@ -1,0 +1,12 @@
+apiVersion: hangar/v1alpha1
+kind: Profile
+metadata:
+  name: data
+  title: Data
+  description: PostgreSQL on CloudNativePG with a web console (pgweb), and Valkey (Redis compatible).
+spec:
+  modules:
+    - cloudnative-pg
+    - postgres
+    - valkey
+    - pgweb

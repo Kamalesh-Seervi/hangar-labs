@@ -1,0 +1,55 @@
+# An example to start from: a namespace, a ConfigMap, podinfo installed with
+# Helm, and an HTTPRoute that publishes it through the lab gateway with TLS.
+
+resource "kubernetes_namespace_v1" "this" {
+  metadata {
+    name = var.namespace
+    labels = {
+      "app.kubernetes.io/managed-by" = {{ hcl .Tool }}
+    }
+  }
+}
+
+resource "kubernetes_config_map_v1" "settings" {
+  metadata {
+    name      = "settings"
+    namespace = kubernetes_namespace_v1.this.metadata[0].name
+  }
+  data = {
+    lab = var.lab
+  }
+}
+
+resource "helm_release" "podinfo" {
+  name       = "podinfo"
+  namespace  = kubernetes_namespace_v1.this.metadata[0].name
+  repository = "https://stefanprodan.github.io/podinfo"
+  chart      = "podinfo"
+  version    = "6.15.0"
+
+  set = [
+    { name = "ui.message", value = "Deployed by {{ .Tool }} into lab ${var.lab}" },
+  ]
+}
+
+resource "kubernetes_manifest" "route" {
+  manifest = {
+    apiVersion = "gateway.networking.k8s.io/v1"
+    kind       = "HTTPRoute"
+    metadata = {
+      name      = "podinfo"
+      namespace = kubernetes_namespace_v1.this.metadata[0].name
+    }
+    spec = {
+      parentRefs = [{ name = "hangar", namespace = "hangar-system" }]
+      hostnames  = ["${var.namespace}.${var.domain}"]
+      rules      = [{ backendRefs = [{ name = "podinfo", port = 9898 }] }]
+    }
+  }
+  depends_on = [helm_release.podinfo]
+}
+
+output "url" {
+  description = "podinfo through the lab gateway."
+  value       = "https://${var.namespace}.${var.domain}${var.https_port == 443 ? "" : ":${var.https_port}"}"
+}

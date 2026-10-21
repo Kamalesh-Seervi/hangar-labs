@@ -1,0 +1,47 @@
+# provider-kubernetes and provider-helm, each with a service account bound to
+# cluster-admin: in a lab, Crossplane manages the cluster it runs in.
+{{- range $p := list (dict "name" "provider-kubernetes" "version" "v1.4.1") (dict "name" "provider-helm" "version" "v1.5.0") }}
+---
+apiVersion: pkg.crossplane.io/v1beta1
+kind: DeploymentRuntimeConfig
+metadata:
+  name: {{ $p.name }}
+spec:
+  serviceAccountTemplate:
+    metadata:
+      name: {{ $p.name }}
+  deploymentTemplate:
+    spec:
+      selector: {}
+      template:
+        spec:
+          containers:
+            - name: package-runtime
+              resources:
+                requests: {cpu: 20m, memory: 64Mi}
+                limits: {memory: 512Mi}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: hangar-{{ $p.name }}
+  labels:
+    app.kubernetes.io/managed-by: hangar
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cluster-admin
+subjects:
+  - kind: ServiceAccount
+    name: {{ $p.name }}
+    namespace: {{ $.Namespace }}
+---
+apiVersion: pkg.crossplane.io/v1
+kind: Provider
+metadata:
+  name: {{ $p.name }}
+spec:
+  package: xpkg.crossplane.io/crossplane-contrib/{{ $p.name }}:{{ $p.version }}
+  runtimeConfigRef:
+    name: {{ $p.name }}
+{{- end }}

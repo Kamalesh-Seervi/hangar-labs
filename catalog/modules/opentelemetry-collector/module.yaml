@@ -1,0 +1,18 @@
+apiVersion: hangar/v1alpha1
+kind: Module
+metadata:
+  name: opentelemetry-collector
+  title: OpenTelemetry Collector
+  description: Per-node collector that ships container logs to Loki and relays OTLP traces to Tempo and OTLP metrics to Prometheus.
+  category: observability
+  equivalents: {openshift: Red Hat build of OpenTelemetry, gcp: Google-Built OpenTelemetry Collector}
+  docs: https://opentelemetry.io/docs/collector/
+spec:
+  namespace: opentelemetry
+  dependsOn: [loki, tempo, kube-prometheus-stack]
+  resources: {cpu: 50m, memory: 192Mi}
+  helm:
+    repo: https://open-telemetry.github.io/opentelemetry-helm-charts
+    chart: opentelemetry-collector
+    version: 0.176.0
+    values: values.yaml

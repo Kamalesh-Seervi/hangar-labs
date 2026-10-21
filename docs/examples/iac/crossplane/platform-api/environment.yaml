@@ -1,0 +1,8 @@
+# What a team writes to get an environment.
+apiVersion: platform.example.org/v1alpha1
+kind: AppEnvironment
+metadata:
+  name: dev
+spec:
+  team: payments
+  size: medium

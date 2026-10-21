@@ -1,0 +1,65 @@
+# Sends synthetic traces, metrics and logs through the lab's OpenTelemetry
+# Collector, so you can explore Tempo, Prometheus and Loki in Grafana.
+#
+# The collector runs as a DaemonSet that listens on each node (host ports 4317
+# for gRPC and 4318 for HTTP); applications send OTLP to the node they run
+# on, whose address comes from the downward API. Instrumented apps do the
+# same with OTEL_EXPORTER_OTLP_ENDPOINT=http://$(HOST_IP):4318.
+#
+#   kubectl create namespace otel-demo
+#   kubectl -n otel-demo apply -f telemetrygen.yaml
+#   Grafana → Explore → Tempo → Search: service.name = telemetrygen-demo
+#   Grafana → Explore → Loki: {service_name="telemetrygen-demo"}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: telemetrygen-traces
+spec:
+  backoffLimit: 1
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: traces
+          image: ghcr.io/open-telemetry/opentelemetry-collector-contrib/telemetrygen:v0.163.0
+          env:
+            - name: HOST_IP
+              valueFrom:
+                fieldRef: {fieldPath: status.hostIP}
+          args:
+            - traces
+            - --otlp-endpoint=$(HOST_IP):4317
+            - --otlp-insecure
+            - --service=telemetrygen-demo
+            - --duration=2m
+            - --rate=5
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 128Mi}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: telemetrygen-logs
+spec:
+  backoffLimit: 1
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: logs
+          image: ghcr.io/open-telemetry/opentelemetry-collector-contrib/telemetrygen:v0.163.0
+          env:
+            - name: HOST_IP
+              valueFrom:
+                fieldRef: {fieldPath: status.hostIP}
+          args:
+            - logs
+            - --otlp-endpoint=$(HOST_IP):4317
+            - --otlp-insecure
+            - --service=telemetrygen-demo
+            - --duration=2m
+            - --rate=2
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 128Mi}

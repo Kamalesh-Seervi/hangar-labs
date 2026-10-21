@@ -1,0 +1,33 @@
+apiVersion: hangar/v1alpha1
+kind: Module
+metadata:
+  name: tekton
+  title: Tekton
+  description: Kubernetes-native CI/CD, the upstream of OpenShift Pipelines. Tasks and Pipelines run as pods, Triggers start PipelineRuns from webhooks, and the Dashboard shows runs and logs (read/write without a login; the lab gateway only listens on this machine). The pipelines-demo project has a hello Pipeline that prints the UID it runs as.
+  category: cicd
+  equivalents: {openshift: OpenShift Pipelines, gcp: Cloud Build}
+  docs: https://tekton.dev/docs/
+spec:
+  namespace: tekton-pipelines
+  dependsOn: [gateway]
+  resources: {cpu: 320m, memory: 704Mi}
+  manifests:
+    - url: https://github.com/tektoncd/pipeline/releases/download/v1.17.0/release.yaml
+      sha256: 93ee4eda6978be24e7c04e410b059008099f059e8eea078d560d9f69944ff349
+    - url: https://github.com/tektoncd/triggers/releases/download/v0.36.4/release.yaml
+      sha256: d71b12774cce26e15e0625544fdb85d72c089ed7eb677d4a45a4e4a040e00f21
+    - url: https://github.com/tektoncd/triggers/releases/download/v0.36.4/interceptors.yaml
+      sha256: 955402b599d6a1821c3e19a517687cbd31e9c69f6bbf4d8e6e2b56ae8ad755ea
+    # The Dashboard installs into tekton-pipelines (its tekton-dashboard
+    # namespace stays empty), so it ships with this module.
+    - url: https://github.com/tektoncd/dashboard/releases/download/v0.73.0/release-full.yaml
+      sha256: 9bd3e99e73ed527ff89dec703964e36f7c958b88d8c6fd2c19c8832d326e4196
+    - file: demo.yaml
+  endpoints:
+    - name: dashboard
+      title: Tekton Dashboard
+      host: tekton
+      service: tekton-dashboard
+      port: 9097
+  health:
+    timeout: 10m

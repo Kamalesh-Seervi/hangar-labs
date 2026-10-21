@@ -1,0 +1,221 @@
+package views
+
+import "time"
+
+// Head is a page header.
+type Head struct {
+	Eyebrow, Icon, Title, Sub string
+}
+
+// PageHead renders a page title with actions (the children).
+templ PageHead(h Head) {
+	<div class="page-head">
+		<div class="titles">
+			if h.Eyebrow != "" {
+				<div class="eyebrow">
+					if h.Icon != "" {
+						@Icon(h.Icon, "sm")
+					}
+					{ h.Eyebrow }
+				</div>
+			}
+			<h1>{ h.Title }</h1>
+			if h.Sub != "" {
+				<p class="sub">{ h.Sub }</p>
+			}
+		</div>
+		<div class="actions">
+			{ children... }
+		</div>
+	</div>
+}
+
+// Status renders a status word as a colored badge with a lamp.
+templ Status(s string) {
+	<span class={ badgeClass(s) }>
+		<span class={ lampClass(s) }></span>
+		{ s }
+	</span>
+}
+
+// Lamp renders a status lamp; live adds the pulse.
+templ Lamp(s string, live bool) {
+	<span class={ lampClass(s), templ.KV("live", live) } title={ s }></span>
+}
+
+// TimeAgo renders a relative time that app.js keeps current.
+templ TimeAgo(t time.Time) {
+	if t.IsZero() {
+		<span class="faint">–</span>
+	} else {
+		<time data-rel datetime={ iso(t) } title={ t.Local().Format("2006-01-02 15:04:05") }>{ Ago(t) }</time>
+	}
+}
+
+// Empty is an empty state with optional actions (the children).
+templ Empty(icon, title, text string) {
+	<div class="empty">
+		<div class="empty-icon">
+			@Icon(icon, "lg")
+		</div>
+		<h3>{ title }</h3>
+		if text != "" {
+			<p>{ text }</p>
+		}
+		<div class="row">
+			{ children... }
+		</div>
+	</div>
+}
+
+// Code renders a read-only code block with a copy button. YAML and JSON
+// are highlighted.
+templ Code(id, text string, highlight bool) {
+	<div class="code-wrap">
+		<pre class="code" id={ id }>
+			if highlight {
+				@HighlightYAML(text)
+			} else {
+				{ text }
+			}
+		</pre>
+	</div>
+}
+
+// CopyButton copies the text content of the element with id.
+templ CopyButton(id, label string) {
+	<button class="btn btn-sm" type="button" data-copy-from={ "#" + id }>
+		@Icon("copy")
+		{ label }
+	</button>
+}
+
+// CopyText copies a literal string.
+templ CopyText(text, label string) {
+	<button class="btn btn-ghost btn-icon btn-sm" type="button" data-copy={ text } aria-label={ label } data-tip={ label }>
+		@Icon("copy")
+	</button>
+}
+
+// Hints renders error hints.
+templ Hints(hints []string) {
+	if len(hints) > 0 {
+		<ul class="hints">
+			for _, h := range hints {
+				<li>{ h }</li>
+			}
+		</ul>
+	}
+}
+
+// Alert renders a notice; level is ok, warn, bad, info or ai.
+templ Alert(level, title, text string) {
+	<div class={ "alert", level }>
+		@Icon(alertIcon(level))
+		<div class="grow">
+			if title != "" {
+				<div class="title">{ title }</div>
+			}
+			if text != "" {
+				<div>{ text }</div>
+			}
+			{ children... }
+		</div>
+	</div>
+}
+
+func alertIcon(level string) string {
+	switch level {
+	case "ok":
+		return "circle-check"
+	case "bad":
+		return "octagon-alert"
+	case "warn":
+		return "triangle-alert"
+	case "ai":
+		return "sparkles"
+	}
+	return "info"
+}
+
+// FormError is an inline error inside a form or modal.
+templ FormError(message string, hints []string) {
+	@Alert("bad", "", message) {
+		@Hints(hints)
+	}
+}
+
+// Confirm describes a dialog that asks to type a name before a destructive
+// action.
+type Confirm struct {
+	Title, Text, Expect, Action, Button string
+	// Hidden form fields.
+	Fields map[string]string
+}
+
+// TypedConfirm is a modal that posts Action once the user typed Expect.
+// The server checks the typed value again.
+templ TypedConfirm(c Confirm) {
+	<dialog class="modal" data-autoshow data-remove-on-close aria-labelledby="typed-confirm-title">
+		<form hx-post={ c.Action } hx-target="#flash" hx-swap="innerHTML">
+			<div class="modal-head">
+				@Icon("octagon-alert")
+				<h2 id="typed-confirm-title">{ c.Title }</h2>
+				<button class="btn btn-ghost btn-icon btn-sm" type="button" data-close aria-label="Close">
+					@Icon("x")
+				</button>
+			</div>
+			<div class="modal-body stack">
+				@Alert("bad", "This cannot be undone", c.Text)
+				<div class="field">
+					<label for="confirm-input">Type <span class="inline-code">{ c.Expect }</span> to confirm</label>
+					<input class="input mono" id="confirm-input" name="confirm" autocomplete="off" spellcheck="false" required autofocus/>
+				</div>
+				for k, v := range c.Fields {
+					<input type="hidden" name={ k } value={ v }/>
+				}
+			</div>
+			<div class="modal-foot">
+				<button class="btn" type="button" data-close>Cancel</button>
+				<button class="btn btn-danger solid" type="submit">
+					@Icon("trash")
+					{ c.Button }
+				</button>
+			</div>
+		</form>
+	</dialog>
+}
+
+// Modal wraps content in an auto-opening dialog (rendered into #overlay).
+templ Modal(title, icon string, wide bool) {
+	<dialog class={ "modal", templ.KV("wide", wide) } data-autoshow data-remove-on-close data-close-on-success aria-label={ title }>
+		<div class="modal-head">
+			if icon != "" {
+				@Icon(icon)
+			}
+			<h2>{ title }</h2>
+			<button class="btn btn-ghost btn-icon btn-sm" type="button" data-close aria-label="Close">
+				@Icon("x")
+			</button>
+		</div>
+		{ children... }
+	</dialog>
+}
+
+// Drawer wraps content in an auto-opening side panel.
+templ Drawer(title, icon string) {
+	<dialog class="drawer" data-autoshow data-remove-on-close aria-label={ title }>
+		<div class="modal-head">
+			if icon != "" {
+				@Icon(icon)
+			}
+			<h2>{ title }</h2>
+			<button class="btn btn-ghost btn-icon btn-sm" type="button" data-close aria-label="Close">
+				@Icon("x")
+			</button>
+		</div>
+		<div class="modal-body">
+			{ children... }
+		</div>
+	</dialog>
+}

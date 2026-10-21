@@ -1,0 +1,38 @@
+mode: daemonset
+image:
+  repository: otel/opentelemetry-collector-contrib
+presets:
+  # Tail container logs on each node and enrich all signals with pod metadata.
+  logsCollection:
+    enabled: true
+  kubernetesAttributes:
+    enabled: true
+resources:
+  requests: {cpu: 50m, memory: 128Mi}
+  limits: {memory: 512Mi}
+config:
+  exporters:
+    otlp_http/loki:
+      endpoint: http://loki.loki.svc:3100/otlp
+    otlp/tempo:
+      endpoint: tempo.tempo.svc:4317
+      tls:
+        insecure: true
+    prometheusremotewrite:
+      endpoint: http://kps-prometheus.monitoring.svc:9090/api/v1/write
+      resource_to_telemetry_conversion:
+        enabled: true
+  service:
+    pipelines:
+      logs:
+        receivers: [otlp]
+        processors: [memory_limiter, batch]
+        exporters: [otlp_http/loki]
+      traces:
+        receivers: [otlp]
+        processors: [memory_limiter, batch]
+        exporters: [otlp/tempo]
+      metrics:
+        receivers: [otlp]
+        processors: [memory_limiter, batch]
+        exporters: [prometheusremotewrite]

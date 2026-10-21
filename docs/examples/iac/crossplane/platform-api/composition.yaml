@@ -1,0 +1,80 @@
+# How an AppEnvironment becomes resources: a Go template renders three
+# Objects (managed by provider-kubernetes) into the environment's namespace,
+# and function-auto-ready marks the environment ready once they all are.
+apiVersion: apiextensions.crossplane.io/v1
+kind: Composition
+metadata:
+  name: appenvironment
+spec:
+  compositeTypeRef:
+    apiVersion: platform.example.org/v1alpha1
+    kind: AppEnvironment
+  mode: Pipeline
+  pipeline:
+    - step: render
+      functionRef:
+        name: function-go-templating
+      input:
+        apiVersion: gotemplating.fn.crossplane.io/v1beta1
+        kind: GoTemplate
+        source: Inline
+        inline:
+          template: |
+            {{- $xr := .observed.composite.resource }}
+            {{- $ns := $xr.metadata.namespace }}
+            {{- $quota := dict "small" (list "1" "2Gi") "medium" (list "2" "4Gi") "large" (list "4" "8Gi") }}
+            {{- $q := index $quota $xr.spec.size }}
+            ---
+            apiVersion: kubernetes.m.crossplane.io/v1alpha1
+            kind: Object
+            metadata:
+              annotations:
+                gotemplating.fn.crossplane.io/composition-resource-name: quota
+            spec:
+              providerConfigRef: {kind: ClusterProviderConfig, name: default}
+              forProvider:
+                manifest:
+                  apiVersion: v1
+                  kind: ResourceQuota
+                  metadata: {name: {{ $xr.metadata.name }}, namespace: {{ $ns }}}
+                  spec:
+                    hard:
+                      requests.cpu: {{ index $q 0 | quote }}
+                      requests.memory: {{ index $q 1 | quote }}
+            ---
+            apiVersion: kubernetes.m.crossplane.io/v1alpha1
+            kind: Object
+            metadata:
+              annotations:
+                gotemplating.fn.crossplane.io/composition-resource-name: limits
+            spec:
+              providerConfigRef: {kind: ClusterProviderConfig, name: default}
+              forProvider:
+                manifest:
+                  apiVersion: v1
+                  kind: LimitRange
+                  metadata: {name: {{ $xr.metadata.name }}, namespace: {{ $ns }}}
+                  spec:
+                    limits:
+                      - type: Container
+                        defaultRequest: {cpu: 50m, memory: 64Mi}
+                        default: {memory: 256Mi}
+            ---
+            apiVersion: kubernetes.m.crossplane.io/v1alpha1
+            kind: Object
+            metadata:
+              annotations:
+                gotemplating.fn.crossplane.io/composition-resource-name: settings
+            spec:
+              providerConfigRef: {kind: ClusterProviderConfig, name: default}
+              forProvider:
+                manifest:
+                  apiVersion: v1
+                  kind: ConfigMap
+                  metadata: {name: {{ $xr.metadata.name }}-environment, namespace: {{ $ns }}}
+                  data:
+                    team: {{ $xr.spec.team | quote }}
+                    size: {{ $xr.spec.size | quote }}
+    - step: ready
+      functionRef:
+        name: function-auto-ready

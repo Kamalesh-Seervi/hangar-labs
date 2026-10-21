@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Kamalesh-Seervi/hangar/main/schema/v1alpha1/lab.json
+#
+# Every profile at once: needs 16+ GiB for the container engine. Fixed ports
+# keep URLs stable when you also run other labs, and the budget stops the lab
+# from outgrowing the laptop when you add modules later.
+apiVersion: hangar/v1alpha1
+kind: Lab
+metadata:
+  name: everything
+  description: The whole catalog
+spec:
+  nodes: {controlPlanes: 1, workers: 2}
+  ports: {https: 9443, http: 9080}
+  profiles: [gitops, observability, gcp, data, iac, ocp-like, security]
+  modules:
+    kube-prometheus-stack:
+      values:
+        prometheus:
+          prometheusSpec:
+            retention: 1d
+  budget:
+    memory: 14Gi

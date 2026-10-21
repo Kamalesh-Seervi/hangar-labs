@@ -1,0 +1,271 @@
+package views
+
+// OverviewView is the mission-control overview.
+type OverviewView struct {
+	Greeting        string
+	Labs            []LabCard
+	Running         int
+	Problems        []ProblemRow
+	Severity        SeverityCounts
+	Blips           []Blip
+	Trend           []float64
+	Jobs            []JobRow
+	Approvals       int
+	Providers       []ProviderBadge
+	DefaultProvider string
+	Engine          string
+	EngineCPUs      int
+	EngineMemory    int64
+	Requested       int64
+	Notify          int
+	Targets         int
+	MCPServers      int
+}
+
+// ProviderBadge is an AI provider on the overview.
+type ProviderBadge struct {
+	Name, Type, Model string
+	Default           bool
+}
+
+templ OverviewPage(p Page, v OverviewView) {
+	@Layout(p) {
+		<div class="mission hud">
+			@Radar(v.Blips, 140)
+			<div class="eyebrow upper accent-text row tight">
+				@Icon("radar", "sm")
+				Mission control
+			</div>
+			<h1 class="mt-s">{ missionTitle(v) }</h1>
+			<div class="status-line">
+				<span>{ v.Greeting }.</span>
+				<span class="row tight"><span class={ "lamp", templ.KV("ok", v.Running > 0) }></span> { plural(v.Running, "lab", "labs") } running of { itoa(len(v.Labs)) }</span>
+				if v.Approvals > 0 {
+					<a class="badge ai" href="/approvals">{ plural(v.Approvals, "change waits", "changes wait") + " for approval" }</a>
+				}
+				if v.DefaultProvider != "" {
+					<span class="badge ai">
+						@Icon("sparkles", "xs")
+						AI: { v.DefaultProvider }
+					</span>
+				}
+			</div>
+			<div class="row mt">
+				if len(v.Labs) == 0 {
+					<a class="btn btn-primary" href="/labs/new">
+						@Icon("rocket")
+						Create your first lab
+					</a>
+				} else {
+					<a class="btn btn-primary" href="/problems">
+						@Icon("siren")
+						Problems
+					</a>
+					<a class="btn btn-ai" href="/ask">
+						@Icon("sparkles")
+						Ask AI
+					</a>
+					<a class="btn" href="/labs/new">
+						@Icon("plus")
+						New lab
+					</a>
+				}
+				<button class="btn btn-ghost" type="button" data-action="palette">
+					@Icon("command")
+					Command palette
+					<kbd>⌘K</kbd>
+				</button>
+			</div>
+		</div>
+		<div class="stats mt">
+			<a class={ "stat", templ.KV("bad", v.Severity.Critical > 0) } href="/problems?severity=critical">
+				<div class="label">
+					@Icon("siren", "sm")
+					Critical
+				</div>
+				<div class="value">{ itoa(v.Severity.Critical) }</div>
+				<div class="foot">{ itoa(v.Severity.Warning) } warnings · { itoa(v.Severity.Info) } info</div>
+				<div class="spark">
+					@Sparkline(v.Trend, 110, 32, "bad")
+				</div>
+			</a>
+			<a class="stat" href="/labs">
+				<div class="label">
+					@Icon("boxes", "sm")
+					Labs
+				</div>
+				<div class="value">{ itoa(v.Running) }<small>/ { itoa(len(v.Labs)) } running</small></div>
+				<div class="foot">
+					for _, l := range v.Labs {
+						<span class={ lampClass(l.Status) } title={ l.Name + ": " + l.Status }></span>
+					}
+				</div>
+			</a>
+			<a class={ "stat", templ.KV("ai", v.Approvals > 0) } href="/approvals">
+				<div class="label">
+					@Icon("shield-check", "sm")
+					Approvals
+				</div>
+				<div class="value">{ itoa(v.Approvals) }</div>
+				<div class="foot">fixes proposed by the AI agent</div>
+			</a>
+			<div class="stat">
+				<div class="label">
+					@Icon("container", "sm")
+					Engine
+				</div>
+				<div class="row loose">
+					@Gauge(frac(v.Requested, v.EngineMemory), Bytes(v.Requested), "requested", 76)
+					<div class="small muted">
+						{ or(v.Engine, "no engine") }
+						if v.EngineMemory > 0 {
+							<div class="mono">{ itoa(v.EngineCPUs) } CPU · { Bytes(v.EngineMemory) }</div>
+						}
+					</div>
+				</div>
+			</div>
+		</div>
+		<div class="grid main-side mt">
+			<div class="stack">
+				<div class="panel">
+					<div class="panel-head">
+						<h2>
+							@Icon("siren")
+							Active problems
+						</h2>
+						<a class="btn btn-ghost btn-sm" href="/problems">All problems</a>
+					</div>
+					<div id="overview-problems" hx-get="/" hx-trigger="live:problems from:body" hx-select="#overview-problems" hx-swap="outerHTML">
+						@ProblemList(v.Problems, "Nothing needs attention. hangar scans running labs every minute.")
+					</div>
+				</div>
+				<div class="panel">
+					<div class="panel-head">
+						<h2>
+							@Icon("boxes")
+							Labs
+						</h2>
+						<a class="btn btn-ghost btn-sm" href="/labs">All labs</a>
+					</div>
+					<div class="panel-body" id="overview-labs" hx-get="/" hx-trigger="live:labs from:body" hx-select="#overview-labs" hx-swap="outerHTML">
+						if len(v.Labs) == 0 {
+							@Empty("rocket", "No labs yet", "A lab is a production-style platform on this machine: GitOps, observability, Cloud Run, databases, IaC and OpenShift-like rules.") {
+								<a class="btn btn-primary" href="/labs/new">New lab</a>
+							}
+						} else {
+							<div class="grid auto">
+								for _, l := range v.Labs {
+									@labCard(l)
+								}
+							</div>
+						}
+					</div>
+				</div>
+			</div>
+			<div class="stack">
+				<div class="panel">
+					<div class="panel-head">
+						<h2>
+							@Icon("activity")
+							Recent jobs
+						</h2>
+						<a class="btn btn-ghost btn-sm" href="/jobs">All</a>
+					</div>
+					<div id="overview-jobs" hx-get="/" hx-trigger="live:jobs from:body" hx-select="#overview-jobs" hx-swap="outerHTML">
+						if len(v.Jobs) == 0 {
+							<div class="panel-body muted small">No jobs yet.</div>
+						} else {
+							<ul class="list">
+								for _, j := range v.Jobs {
+									<li>
+										<span class={ lampClass(j.Status), templ.KV("live", j.Status == "running") }></span>
+										<a class="grow truncate" href={ templ.URL("/jobs/" + j.ID) }>
+											<span class="primary">{ j.Kind }</span>
+											if j.Lab != "" {
+												<span class="secondary"> · { j.Lab }</span>
+											}
+										</a>
+										<span class="secondary">
+											@TimeAgo(j.Created)
+										</span>
+									</li>
+								}
+							</ul>
+						}
+					</div>
+				</div>
+				<div class="panel">
+					<div class="panel-head">
+						<h2>
+							@Icon("bot")
+							AI
+						</h2>
+						<a class="btn btn-ghost btn-sm" href="/settings/ai">Providers</a>
+					</div>
+					if len(v.Providers) == 0 {
+						<div class="panel-body stack tight">
+							<p class="muted small">Add a provider to investigate problems and chat: GitHub Copilot, Claude, Gemini, Ollama or any OpenAI-compatible API.</p>
+							<div><a class="btn btn-ai btn-sm" href="/settings/ai">Add a provider</a></div>
+						</div>
+					} else {
+						<ul class="list">
+							for _, pr := range v.Providers {
+								<li>
+									<span class="item-icon ai">
+										@Icon("bot", "sm")
+									</span>
+									<div class="grow">
+										<div class="primary">
+											{ pr.Name }
+											if pr.Default {
+												<span class="badge accent">default</span>
+											}
+										</div>
+										<div class="secondary mono">{ pr.Type } · { or(pr.Model, "no model") }</div>
+									</div>
+								</li>
+							}
+						</ul>
+					}
+				</div>
+				<div class="panel">
+					<div class="panel-head">
+						<h2>
+							@Icon("plug")
+							Integrations
+						</h2>
+					</div>
+					<ul class="list">
+						<li>
+							@Icon("bell")
+							<a class="grow" href="/settings/notifications">Notification channels</a>
+							<span class="mono">{ itoa(v.Notify) }</span>
+						</li>
+						<li>
+							@Icon("network")
+							<a class="grow" href="/settings/clusters">Attached clusters</a>
+							<span class="mono">{ itoa(v.Targets) }</span>
+						</li>
+						<li>
+							@Icon("plug")
+							<a class="grow" href="/mcp">External MCP servers</a>
+							<span class="mono">{ itoa(v.MCPServers) }</span>
+						</li>
+					</ul>
+				</div>
+			</div>
+		</div>
+	}
+}
+
+func missionTitle(v OverviewView) string {
+	switch {
+	case v.Severity.Critical > 0:
+		return plural(v.Severity.Critical, "critical problem needs", "critical problems need") + " attention"
+	case len(v.Labs) == 0:
+		return "Ready for takeoff"
+	case v.Severity.Warning > 0:
+		return "Flying, with " + plural(v.Severity.Warning, "warning", "warnings")
+	}
+	return "All systems nominal"
+}

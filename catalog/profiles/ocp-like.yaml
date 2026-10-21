@@ -1,0 +1,10 @@
+apiVersion: hangar/v1alpha1
+kind: Profile
+metadata:
+  name: ocp-like
+  title: OpenShift-like
+  description: OpenShift's developer platform on a plain cluster. Tekton with its Dashboard for OpenShift Pipelines, and security context constraints (restricted-v2, anyuid) emulated by admission policies, so workloads hit the same UID and privilege rules as on OpenShift.
+spec:
+  modules:
+    - tekton
+    - openshift-scc

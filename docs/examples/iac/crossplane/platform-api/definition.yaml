@@ -1,0 +1,32 @@
+# The AppEnvironment API: what a team may ask for. Crossplane v2 creates the
+# CRD and serves the API in each namespace.
+apiVersion: apiextensions.crossplane.io/v2
+kind: CompositeResourceDefinition
+metadata:
+  name: appenvironments.platform.example.org
+spec:
+  scope: Namespaced
+  group: platform.example.org
+  names:
+    kind: AppEnvironment
+    plural: appenvironments
+  versions:
+    - name: v1alpha1
+      served: true
+      referenceable: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              required: [team]
+              properties:
+                team:
+                  type: string
+                  description: Owning team, recorded in the settings ConfigMap.
+                size:
+                  type: string
+                  description: Quota size of the environment.
+                  enum: [small, medium, large]
+                  default: small

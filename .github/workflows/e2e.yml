@@ -1,0 +1,57 @@
+name: e2e
+
+# Creates a real kind lab with the hangar binary: up, TLS through the
+# gateway, idempotent re-up, an AIOps flow (bad rollout detected,
+# investigated with a scripted model, rolled back on approval), stop/resume,
+# destroy.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - catalog/**
+      - internal/engine/**
+      - internal/module/**
+      - internal/provider/**
+      - internal/registry/**
+      - internal/kube/**
+      - internal/helmx/**
+      - internal/pki/**
+      - internal/aiops/**
+      - internal/agent/**
+      - internal/app/**
+      - test/e2e/**
+      - go.mod
+      - go.sum
+      - .github/workflows/e2e.yml
+  schedule:
+    - cron: "17 3 * * 1" # weekly: catches upstream chart and image breakage
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  kind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: "1.26.x"
+      - name: End-to-end tests
+        run: make e2e
+      - name: Container state on failure
+        if: failure()
+        run: |
+          docker ps -a
+          for c in $(docker ps -a --format '{{.Names}}' | grep '^hangar-'); do
+            echo "::group::$c"; docker logs --tail 100 "$c" 2>&1; echo "::endgroup::"
+          done

@@ -1,0 +1,11 @@
+apiVersion: hangar/v1alpha1
+kind: Profile
+metadata:
+  name: security
+  title: Security
+  description: Secrets management with OpenBao and the External Secrets Operator, and continuous vulnerability, misconfiguration and secret scanning with the Trivy Operator.
+spec:
+  modules:
+    - openbao
+    - external-secrets
+    - trivy-operator

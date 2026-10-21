@@ -1,0 +1,19 @@
+apiVersion: hangar/v1alpha1
+kind: Module
+metadata:
+  name: trivy-operator
+  title: Trivy Operator
+  description: Scans the lab's workloads for vulnerable packages, misconfigurations and exposed secrets, and keeps the results as VulnerabilityReport, ConfigAuditReport and ExposedSecretReport resources. A built-in Trivy server holds the one copy of the vulnerability database, and scans read images through the lab's registry caches.
+  category: security
+  equivalents: {openshift: Red Hat Advanced Cluster Security, gcp: Artifact Analysis and GKE security posture}
+  docs: https://aquasecurity.github.io/trivy-operator/latest/
+spec:
+  namespace: trivy-system
+  resources: {cpu: 150m, memory: 640Mi}
+  helm:
+    repo: https://aquasecurity.github.io/helm-charts/
+    chart: trivy-operator
+    version: 0.37.0
+    values: values.yaml
+  health:
+    timeout: 10m

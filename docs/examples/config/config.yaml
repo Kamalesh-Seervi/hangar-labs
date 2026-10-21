@@ -1,0 +1,108 @@
+# hangar's global configuration: ~/.config/hangar/config.yaml
+# ('hangar config paths' prints the location).
+#
+# You rarely write this by hand: 'hangar ai add', 'hangar notify add',
+# 'hangar mcp server add' and 'hangar attach' maintain it. Secrets never go in
+# here: API keys, webhook URLs and MCP server tokens are referenced from the
+# OS keychain ('hangar ai login', 'hangar notify login', 'hangar mcp server
+# login') or from environment variables.
+#
+# Check it with: hangar config validate
+
+log:
+  level: warn                    # debug, info, warn or error
+  format: text                   # text or json
+
+ui:
+  address: 127.0.0.1:4264        # keep the dashboard on loopback
+  openBrowser: true
+
+ai:
+  default: copilot
+  providers:
+    # GitHub Copilot through the Copilot CLI and your Copilot sign-in.
+    copilot:
+      type: copilot
+      model: gpt-5-mini
+    # Claude on Anthropic's API; the key is in the keychain ('hangar ai login claude').
+    claude:
+      type: anthropic
+      model: claude-sonnet-4-5
+      apiKeyRef: keychain:ai-claude
+    # Gemini on Vertex AI with gcloud Application Default Credentials (no key).
+    vertex:
+      type: gemini
+      model: gemini-2.5-flash
+      vertex:
+        project: my-gcp-project
+        location: us-central1
+    # A local model with Ollama: nothing leaves this machine.
+    local:
+      type: ollama
+      model: qwen3:8b
+    # Any OpenAI-compatible endpoint, such as a LiteLLM gateway.
+    litellm:
+      type: openai-compatible
+      baseURL: http://localhost:4000/v1
+      model: gpt-4.1
+      apiKeyRef: env:LITELLM_API_KEY
+
+# Real clusters attached for read-only AIOps ('hangar attach').
+targets:
+  prod:
+    context: prod-openshift
+    dataPolicy: redacted-cloud   # local-only (default), redacted-cloud or cloud
+  staging:
+    context: gke_my-project_us-central1_staging
+    dataPolicy: cloud
+
+notify:
+  channels:
+    # Critical problems to the team channel ('hangar notify login team').
+    team:
+      type: slack
+      urlRef: keychain:notify-team
+      minSeverity: critical
+    # Everything about prod to an incident tool's webhook.
+    oncall:
+      type: webhook
+      urlRef: env:ONCALL_WEBHOOK_URL
+      events: [opened, escalated, resolved]
+      targets: [prod]
+    # Desktop notifications for new problems and fixes waiting for approval.
+    laptop:
+      type: desktop
+      events: [opened, approval]
+
+# External MCP servers whose tools the AI agent may use ('hangar mcp server').
+# Read-only tools run directly; every other tool waits for your approval.
+mcp:
+  servers:
+    # GitHub's MCP server in a container, over stdio. Store the token with
+    # 'hangar mcp server login github --env GITHUB_PERSONAL_ACCESS_TOKEN'.
+    github:
+      command: docker            # or podman; run directly, never through a shell
+      args: [run, -i, --rm, -e, GITHUB_PERSONAL_ACCESS_TOKEN, ghcr.io/github/github-mcp-server]
+      env:
+        GITHUB_PERSONAL_ACCESS_TOKEN: keychain:mcp-github-github_personal_access_token
+      tools:
+        deny: ["delete_*", "merge_pull_request"]
+    # GitHub's hosted server over Streamable HTTP, for every lab and attached
+    # cluster ('hangar mcp server login github-remote --header Authorization --bearer').
+    github-remote:
+      url: https://api.githubcopilot.com/mcp/
+      headers:
+        Authorization: keychain:mcp-github-remote-authorization
+      targets: ["*"]
+      tools:
+        allow: ["get_*", "list_*", "search_*"]
+      timeout: 1m
+      disabled: true             # one GitHub server is enough; enable this one instead if you like
+    # A local stdio server: the only kind local-only clusters may use.
+    runbooks:
+      command: /usr/local/bin/runbooks-mcp
+      args: [--dir, /Users/me/runbooks]
+      local: true
+      targets: [dev, prod]
+      tools:
+        readOnly: ["*"]          # it only reads files

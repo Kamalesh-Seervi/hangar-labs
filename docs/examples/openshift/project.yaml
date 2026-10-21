@@ -1,0 +1,24 @@
+# An OpenShift-like project: pods are admitted the way OpenShift's default
+# restricted-v2 security context constraint admits them (see
+# docs/guides/openshift.md). Requires the ocp-like profile.
+#
+#   kubectl apply -f project.yaml
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: shop-ocp
+  labels:
+    hangar.dev/scc: restricted-v2          # or anyuid for the whole project
+  annotations:
+    # The UID range pods run in, as OpenShift assigns it to each project.
+    openshift.io/sa.scc.uid-range: 1000700000/10000
+    openshift.io/sa.scc.supplemental-groups: 1000700000/10000
+    # Like 'oc adm policy add-scc-to-user anyuid -z builder -n shop-ocp':
+    # pods of these service accounts may run as any UID, root included.
+    hangar.dev/scc-anyuid: builder
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: builder
+  namespace: shop-ocp

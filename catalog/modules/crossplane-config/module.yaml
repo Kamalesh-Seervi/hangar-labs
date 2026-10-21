@@ -1,0 +1,17 @@
+apiVersion: hangar/v1alpha1
+kind: Module
+metadata:
+  name: crossplane-config
+  title: Crossplane provider configs
+  description: Default provider configs (credentials from the providers' own service accounts) and a demo Object that proves the chain works.
+  category: iac
+  equivalents: {gcp: Config Connector context}
+  docs: https://docs.crossplane.io/latest/managed-resources/
+spec:
+  namespace: crossplane-demo
+  dependsOn: [crossplane]
+  resources: {cpu: 10m, memory: 16Mi}
+  manifests:
+    - file: config.yaml
+  health:
+    timeout: 5m

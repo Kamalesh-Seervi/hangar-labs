@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "hangar": {
+      "type": "local",
+      "command": "/opt/homebrew/bin/hangar",
+      "args": [
+        "mcp",
+        "--lab",
+        "dev"
+      ],
+      "tools": [
+        "*"
+      ]
+    }
+  }
+}

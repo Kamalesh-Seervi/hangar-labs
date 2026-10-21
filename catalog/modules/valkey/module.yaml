@@ -1,0 +1,14 @@
+apiVersion: hangar/v1alpha1
+kind: Module
+metadata:
+  name: valkey
+  title: Valkey
+  description: Valkey, the open-source Redis fork, with append-only persistence. Connect at valkey.data.svc:6379 with the password in the Secret data/valkey.
+  category: data
+  equivalents: {openshift: Redis (OperatorHub), gcp: Memorystore for Valkey}
+  docs: https://valkey.io/docs/
+spec:
+  namespace: data
+  resources: {cpu: 25m, memory: 64Mi}
+  manifests:
+    - file: valkey.yaml

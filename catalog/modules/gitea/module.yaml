@@ -1,0 +1,31 @@
+apiVersion: hangar/v1alpha1
+kind: Module
+metadata:
+  name: gitea
+  title: Gitea
+  description: Self-hosted Git server for the lab's GitOps repositories, webhooks and CI triggers.
+  category: gitops
+  equivalents: {openshift: GitHub / GitLab (external), gcp: Secure Source Manager}
+  docs: https://docs.gitea.com/
+spec:
+  namespace: gitea
+  dependsOn: [gateway]
+  resources: {cpu: 50m, memory: 192Mi}
+  helm:
+    repo: https://dl.gitea.com/charts
+    chart: gitea
+    version: 12.7.0
+    values: values.yaml
+  manifests:
+    - file: admin-secret.yaml
+      phase: pre
+  endpoints:
+    - name: ui
+      title: Gitea
+      host: gitea
+      service: gitea-http
+      port: 3000
+      credentials:
+        secret: gitea-admin
+        usernameKey: username
+        passwordKey: password

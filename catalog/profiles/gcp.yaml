@@ -1,0 +1,10 @@
+apiVersion: hangar/v1alpha1
+kind: Profile
+metadata:
+  name: gcp
+  title: Google Cloud
+  description: Knative Serving as a local Cloud Run (deploy Cloud Run service YAML with 'hangar cloudrun deploy') and emulators for Pub/Sub, Firestore, Spanner, Cloud Storage and BigQuery.
+spec:
+  modules:
+    - knative-serving
+    - gcp-emulators

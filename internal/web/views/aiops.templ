@@ -1,0 +1,510 @@
+package views
+
+import "strings"
+
+// ProblemList renders problems as rows with a severity rail.
+templ ProblemList(rows []ProblemRow, empty string) {
+	if len(rows) == 0 {
+		@Empty("circle-check", "All clear", empty)
+	} else {
+		<div>
+			for _, r := range rows {
+				<a class="problem-row" href={ templ.URL("/problems/" + r.ID) }>
+					<span class={ "sev-rail", r.Severity }></span>
+					<div class="grow">
+						<div class="title">{ r.Title }</div>
+						<div class="meta">
+							@Status(r.Status)
+							<span class="mono">{ r.ShortID }</span>
+							<span class="mono">{ r.Target }</span>
+							if len(r.Rules) > 0 {
+								<span class="mono">{ strings.Join(r.Rules, " · ") }</span>
+							}
+							<span>
+								since
+								@TimeAgo(r.FirstSeen)
+							</span>
+						</div>
+					</div>
+					<span class={ badgeClass(r.Severity) }>{ r.Severity }</span>
+				</a>
+			}
+		</div>
+	}
+}
+
+// ProblemsPage lists problems with filters and live updates.
+templ ProblemsPage(p Page, v ProblemsView) {
+	@Layout(p) {
+		@PageHead(Head{Eyebrow: "AIOps", Icon: "siren", Title: "Problems", Sub: "Detected by hangar's rules, anomaly detection and log diffs, no AI needed. Investigate one for an AI root cause with cited evidence."}) {
+			<details class="menu">
+				<summary class="btn btn-primary">
+					@Icon("radar")
+					Scan now
+					@Icon("chevron-down", "sm")
+				</summary>
+				<div class="menu-pop">
+					if len(v.Targets) == 0 {
+						<div class="palette-empty">No running lab or attached cluster.</div>
+					}
+					for _, t := range v.Targets {
+						<button class="menu-item" type="button" hx-post="/problems/scan" hx-vals={ jsonVals("target", t.ID) }>
+							if t.Lab {
+								@Icon("boxes")
+							} else {
+								@Icon("network")
+							}
+							{ t.Label }
+						</button>
+					}
+				</div>
+			</details>
+		}
+		<div class="stats">
+			<div class={ "stat", templ.KV("bad", v.Counts.Critical > 0) }>
+				<div class="label">
+					@Icon("siren", "sm")
+					Critical
+				</div>
+				<div class="value">{ itoa(v.Counts.Critical) }</div>
+			</div>
+			<div class={ "stat", templ.KV("warn", v.Counts.Warning > 0) }>
+				<div class="label">
+					@Icon("triangle-alert", "sm")
+					Warning
+				</div>
+				<div class="value">{ itoa(v.Counts.Warning) }</div>
+			</div>
+			<div class="stat">
+				<div class="label">
+					@Icon("info", "sm")
+					Info
+				</div>
+				<div class="value">{ itoa(v.Counts.Info) }</div>
+			</div>
+			<div class="stat">
+				<div class="label">
+					@Icon("activity", "sm")
+					Opened, last 24h
+				</div>
+				<div class="value">{ itoa(sum(v.Trend)) }</div>
+				<div class="spark">
+					@Sparkline(v.Trend, 120, 34, "bad")
+				</div>
+			</div>
+		</div>
+		<form class="row mt" hx-get="/problems" hx-target="#problem-list" hx-select="#problem-list" hx-swap="outerHTML" hx-push-url="true" hx-trigger="change, input changed delay:300ms from:#problem-q">
+			<input class="input filter-input" id="problem-q" name="q" value={ v.Query } placeholder="Filter problems…" data-search aria-label="Filter problems"/>
+			<select class="input filter-input" name="target" aria-label="Target">
+				<option value="">All targets</option>
+				for _, t := range v.Targets {
+					<option value={ t.ID } selected?={ t.ID == v.Target }>{ t.Label }</option>
+				}
+			</select>
+			<select class="input filter-input" name="severity" aria-label="Severity">
+				<option value="">Any severity</option>
+				<option value="critical" selected?={ v.Severity == "critical" }>Critical</option>
+				<option value="warning" selected?={ v.Severity == "warning" }>Warning</option>
+				<option value="info" selected?={ v.Severity == "info" }>Info</option>
+			</select>
+			<div class="segmented">
+				<label><input type="radio" name="status" value="" checked?={ v.Status != "all" }/>Active</label>
+				<label><input type="radio" name="status" value="all" checked?={ v.Status == "all" }/>All</label>
+			</div>
+		</form>
+		<div class="panel flush mt" id="problem-list" hx-get={ p.Path } hx-trigger="live:problems from:body" hx-select="#problem-list" hx-swap="outerHTML">
+			@ProblemList(v.Rows, "No problems match. hangar scans running labs every minute; attached clusters when you scan them.")
+		</div>
+	}
+}
+
+func sum(v []float64) int {
+	t := 0.0
+	for _, x := range v {
+		t += x
+	}
+	return int(t)
+}
+
+// ProblemPage shows a problem, its findings and AI analyses.
+templ ProblemPage(p Page, v ProblemView) {
+	@Layout(p) {
+		<div class="page-head">
+			<div class="titles">
+				<div class="eyebrow">
+					@Icon("siren", "sm")
+					Problem { v.ShortID } · { v.Target }
+				</div>
+				<h1>{ v.Title }</h1>
+				<div class="row mt-s">
+					<span class={ badgeClass(v.Severity) }>{ v.Severity }</span>
+					@Status(v.Status)
+					<span class="muted small">
+						first seen
+						@TimeAgo(v.FirstSeen)
+						· last seen
+						@TimeAgo(v.LastSeen)
+					</span>
+				</div>
+			</div>
+			<div class="actions">
+				if v.Running != "" {
+					<a class="btn btn-ai" href={ templ.URL("/jobs/" + v.Running) }>
+						<span class="spinner"></span>
+						Investigation running
+					</a>
+				} else if v.CanInvestigate {
+					<button class="btn btn-ai" hx-get={ "/problems/" + v.ID + "/investigate" } hx-target="#overlay">
+						@Icon("sparkles")
+						Investigate with AI
+					</button>
+				} else {
+					<a class="btn" href="/settings/ai">
+						@Icon("bot")
+						Add an AI provider to investigate
+					</a>
+				}
+				if v.Report != nil {
+					<a class="btn" href={ templ.URL("/problems/" + v.ID + "/postmortem") } download>
+						@Icon("download")
+						Postmortem
+					</a>
+				}
+				<a class="btn" href={ templ.URL("/ask?problem=" + v.ID) }>
+					@Icon("message-square-text")
+					Ask about it
+				</a>
+				if v.Active {
+					<button class="btn btn-ghost" hx-post={ "/problems/" + v.ID + "/close" } hx-confirm="Close this problem? It reopens if hangar detects it again.">
+						@Icon("circle-check")
+						Close
+					</button>
+				}
+			</div>
+		</div>
+		<div class="grid main-side">
+			<div class="stack">
+				if v.Report != nil {
+					@Report(*v.Report)
+				}
+				<div class="panel flush">
+					<div class="panel-head">
+						<h2>
+							@Icon("scan-search")
+							Findings
+						</h2>
+						<span class="sub">{ plural(len(v.Findings), "finding", "findings") }</span>
+					</div>
+					for _, f := range v.Findings {
+						<div class="finding">
+							<div class="row">
+								<span class={ badgeClass(f.Severity) }>{ f.Severity }</span>
+								<span class="tag">{ f.Rule }</span>
+								<span class="mono small muted">{ f.Object }</span>
+							</div>
+							<p class="mt-s">{ f.Detail }</p>
+							if len(f.Evidence) > 0 {
+								<div class="evidence">{ strings.Join(f.Evidence, "\n") }</div>
+							}
+							if f.Runbook != "" {
+								<div class="small muted mt-s row tight">
+									@Icon("book-open", "xs")
+									Runbook: { f.Runbook }
+								</div>
+							}
+						</div>
+					}
+				</div>
+			</div>
+			<div class="stack">
+				<div class="panel">
+					<div class="panel-head">
+						<h2>
+							@Icon("brain-circuit")
+							AI analyses
+						</h2>
+					</div>
+					if len(v.Analyses) == 0 {
+						<div class="panel-body muted small">
+							No analysis yet.
+							if v.CanInvestigate {
+								Investigate to get a root cause with cited evidence; fixes wait for your approval.
+							}
+						</div>
+					} else {
+						<ul class="timeline panel-body">
+							for _, a := range v.Analyses {
+								<li class={ timelineClass(a.Status) }>
+									<div class="row between">
+										<span class="mono small">{ a.ShortID }</span>
+										@Status(a.Status)
+									</div>
+									<div class="small">{ a.Model }</div>
+									<div class="when">
+										@TimeAgo(a.Created)
+										· { a.Tokens } tokens
+									</div>
+									if a.Error != "" {
+										<div class="small bad-text break">{ a.Error }</div>
+									}
+								</li>
+							}
+						</ul>
+					}
+				</div>
+			</div>
+		</div>
+	}
+}
+
+func timelineClass(status string) string {
+	switch Level(status) {
+	case "ok":
+		return "ok"
+	case "bad":
+		return "bad"
+	case "warn":
+		return "warn"
+	}
+	return "ai"
+}
+
+// Report renders a root-cause analysis.
+templ Report(r ReportView) {
+	<div class="panel ai rca">
+		<div class="panel-head">
+			<h2>
+				@Icon("sparkles")
+				Root cause
+			</h2>
+			<div class="row">
+				<span class={ "confidence", r.Confidence }>
+					<span class="bars"><i></i><i></i><i></i></span>
+					<span class="small">{ r.Confidence } confidence</span>
+				</span>
+				<span class="muted small">
+					{ r.Model } ·
+					@TimeAgo(r.Created)
+				</span>
+			</div>
+		</div>
+		<div class="panel-body stack">
+			<div class="root-cause">{ r.RootCause }</div>
+			<p class="text-2">{ r.Summary }</p>
+			if r.Impact != "" {
+				<p class="muted"><strong>Impact:</strong> { r.Impact }</p>
+			}
+			if len(r.Evidence) > 0 {
+				<div>
+					<h4 class="mb-s">Evidence</h4>
+					<ul>
+						for _, e := range r.Evidence {
+							<li>
+								{ e.Claim }
+								if e.Cited {
+									<span class="mono small faint"> [{ e.Calls }]</span>
+								} else {
+									<span class="badge warn">uncited</span>
+								}
+							</li>
+						}
+					</ul>
+				</div>
+			}
+			if len(r.Remediation) > 0 {
+				<div>
+					<h4 class="mb-s">Remediation</h4>
+					<ol>
+						for _, m := range r.Remediation {
+							<li>
+								<strong>{ m.Title }</strong>
+								<span class={ badgeClass(riskLevel(m.Risk)) }>risk: { m.Risk }</span>
+								<p class="muted mt-s">{ m.Steps }</p>
+								if m.ApprovalShort != "" {
+									<a class="btn btn-sm btn-ai" href="/approvals">
+										@Icon("shield-check")
+										Proposed change { m.ApprovalShort } · { m.ApprovalStatus }
+									</a>
+								}
+							</li>
+						}
+					</ol>
+				</div>
+			}
+			if len(r.Prevention) > 0 {
+				<div>
+					<h4 class="mb-s">Prevention</h4>
+					<ul>
+						for _, x := range r.Prevention {
+							<li>{ x }</li>
+						}
+					</ul>
+				</div>
+			}
+			if r.Uncited > 0 {
+				@Alert("warn", "", itoa(r.Uncited)+" claim(s) are not backed by a tool call.") {
+					if r.Downgraded {
+						Confidence was lowered.
+					}
+				}
+			}
+		</div>
+	</div>
+}
+
+func riskLevel(risk string) string {
+	switch strings.ToLower(risk) {
+	case "low":
+		return "ok"
+	case "high":
+		return "critical"
+	}
+	return "warning"
+}
+
+// InvestigateModal chooses the provider and budget of an investigation.
+templ InvestigateModal(v InvestigateView) {
+	@Modal("Investigate with AI", "sparkles", false) {
+		<form hx-post={ "/problems/" + v.ProblemID + "/investigate" } hx-swap="none">
+			<div class="modal-body stack">
+				<p class="muted">{ v.Title }</p>
+				<div class="field">
+					<label for="inv-provider">AI provider</label>
+					<select class="input" id="inv-provider" name="provider">
+						for _, pr := range v.Providers {
+							<option value={ pr.Name } selected?={ pr.Name == v.Default }>{ pr.Label }</option>
+						}
+					</select>
+					<span class="help">Change models under AI providers. Attached clusters only accept providers their data policy allows.</span>
+				</div>
+				<div class="field">
+					<label for="inv-steps">Maximum model calls</label>
+					<input class="input" id="inv-steps" name="maxSteps" type="number" min="2" max="60" value={ itoa(v.MaxSteps) }/>
+				</div>
+				@Alert("ai", "Read-only investigation", "The agent reads the cluster with audited tools; changes it suggests wait under Approvals.")
+			</div>
+			<div class="modal-foot">
+				<button class="btn" type="button" data-close>Cancel</button>
+				<button class="btn btn-ai" type="submit">
+					@Icon("sparkles")
+					Investigate
+				</button>
+			</div>
+		</form>
+	}
+}
+
+// ApprovalsPage lists changes proposed by the agent.
+templ ApprovalsPage(p Page, v ApprovalsView) {
+	@Layout(p) {
+		@PageHead(Head{Eyebrow: "AIOps", Icon: "shield-check", Title: "Approvals", Sub: "Changes the AI agent proposed for your labs. Nothing is applied until you approve it; attached clusters are never changed."}) {
+			<div class="segmented">
+				<a href="/approvals" class={ templ.KV("active", !v.All) }>Pending</a>
+				<a href="/approvals?all=1" class={ templ.KV("active", v.All) }>All</a>
+			</div>
+		}
+		<div id="approval-list" hx-get={ p.Path } hx-trigger="live:approvals from:body" hx-select="#approval-list" hx-swap="outerHTML" class="stack">
+			if len(v.Rows) == 0 {
+				<div class="panel">
+					@Empty("shield-check", "Nothing to approve", "When an investigation proposes a fix (a rollback, a patch, scaling), it waits here with its diff and a rollback plan.")
+				</div>
+			}
+			for _, a := range v.Rows {
+				<div class={ "panel", templ.KV("ai", a.Pending) } id={ "approval-" + a.ShortID }>
+					<div class="panel-head">
+						<div>
+							<h2>{ a.Summary }</h2>
+							<div class="sub mt-s row tight">
+								<span class="mono">{ a.ShortID }</span>
+								· <span class="tag">{ a.Tool }</span>
+								· <span class="mono">{ a.Target }</span>
+								·
+								@TimeAgo(a.Created)
+							</div>
+						</div>
+						<div class="row">
+							@Status(a.Status)
+							if a.Pending {
+								<button class="btn btn-primary" hx-post={ "/approvals/" + a.ID + "/approve" } hx-confirm="Apply this change to the lab?" data-confirm-label="Apply">
+									@Icon("check")
+									Approve
+								</button>
+								<button class="btn btn-danger" hx-post={ "/approvals/" + a.ID + "/deny" }>
+									@Icon("x")
+									Deny
+								</button>
+							}
+						</div>
+					</div>
+					<div class="panel-body stack">
+						<pre class="code diff">
+							@DiffLines(a.Diff)
+						</pre>
+						<p class="muted small"><strong>Rollback:</strong> { a.Rollback }</p>
+						if a.Result != "" {
+							<p class="small"><strong>Result:</strong> { a.Result }</p>
+						}
+						if a.DecidedBy != "" {
+							<p class="small faint">Decided by { a.DecidedBy }</p>
+						}
+					</div>
+				</div>
+			}
+		</div>
+	}
+}
+
+// AuditPage shows the audit log.
+templ AuditPage(p Page, v AuditView) {
+	@Layout(p) {
+		@PageHead(Head{Eyebrow: "AIOps", Icon: "scroll-text", Title: "Audit log", Sub: "Every tool call of the AI agent and MCP clients, every approval, and changes made from this dashboard."})
+		<form class="row" hx-get="/audit" hx-target="#audit-table" hx-select="#audit-table" hx-swap="outerHTML" hx-push-url="true" hx-trigger="change, input changed delay:300ms from:#audit-q">
+			<input class="input filter-input" id="audit-q" name="q" value={ v.Query } placeholder="Search details…" data-search aria-label="Search"/>
+			<select class="input filter-input" name="actor" aria-label="Actor">
+				<option value="">Any actor</option>
+				for _, a := range v.Actors {
+					<option value={ a } selected?={ a == v.Actor }>{ a }</option>
+				}
+			</select>
+			<select class="input filter-input" name="tool" aria-label="Tool">
+				<option value="">Any tool</option>
+				for _, t := range v.Tools {
+					<option value={ t } selected?={ t == v.Tool }>{ t }</option>
+				}
+			</select>
+			<select class="input filter-input" name="outcome" aria-label="Outcome">
+				<option value="">Any outcome</option>
+				for _, o := range []string{"ok", "error", "denied", "pending"} {
+					<option value={ o } selected?={ o == v.Outcome }>{ o }</option>
+				}
+			</select>
+		</form>
+		<div class="panel flush mt" id="audit-table" hx-get={ p.Path } hx-trigger="live:audit from:body" hx-select="#audit-table" hx-swap="outerHTML">
+			if len(v.Rows) == 0 {
+				@Empty("scroll-text", "No entries", "Nothing matches these filters yet.")
+			} else {
+				<div class="table-wrap">
+					<table class="table">
+						<thead><tr><th>Time</th><th>Actor</th><th>Target</th><th>Tool</th><th>Outcome</th><th>Detail</th></tr></thead>
+						<tbody>
+							for _, e := range v.Rows {
+								<tr>
+									<td class="nowrap">
+										@TimeAgo(e.At)
+									</td>
+									<td class="mono small">{ e.Actor }</td>
+									<td class="mono small">{ e.Target }</td>
+									<td><span class="tag">{ e.Tool }</span></td>
+									<td>
+										@Status(e.Outcome)
+									</td>
+									<td class="small muted break" title={ e.Arguments }>{ e.Detail }</td>
+								</tr>
+							}
+						</tbody>
+					</table>
+				</div>
+			}
+		</div>
+	}
+}

@@ -1,0 +1,261 @@
+package views
+
+import "time"
+
+// ChatView is the Ask page.
+type ChatView struct {
+	Conversations []ConversationRow
+	Current       *ConversationView
+	Targets       []TargetOption
+	Providers     []ProviderOption
+	Target        string
+	Provider      string
+	Prefill       string
+	NoProvider    bool
+}
+
+// ConversationRow is one conversation in the sidebar.
+type ConversationRow struct {
+	ID, Title, Target string
+	Updated           time.Time
+	Active            bool
+}
+
+// ConversationView is the open conversation.
+type ConversationView struct {
+	ID, Title, Target, Provider string
+	Messages                    []ChatMessage
+	// PendingJob is the job still answering the last question.
+	PendingJob string
+}
+
+// ChatMessage is one turn.
+type ChatMessage struct {
+	ID, Role, Text, HTML, Model string
+	Steps                       []ChatStep
+	Created                     time.Time
+}
+
+// ChatStep is a tool call shown under an answer.
+type ChatStep struct {
+	Tool, Args string
+	Error      bool
+}
+
+// AskPage is the chat with the AI agent.
+templ AskPage(p Page, v ChatView) {
+	@Layout(p) {
+		@PageHead(Head{Eyebrow: "AIOps", Icon: "sparkles", Title: "Ask AI", Sub: "Questions about a lab or an attached cluster, answered by the agent with read-only, audited tools. Fixes it proposes wait under Approvals."}) {
+			<a class="btn" href="/ask">
+				@Icon("square-pen")
+				New conversation
+			</a>
+		}
+		<div class="grid main-side chat-grid">
+			<div class="panel flush" data-chat>
+				<div class="chat">
+					<div class="chat-log" id="chat-log" data-autoscroll>
+						if v.Current == nil || len(v.Current.Messages) == 0 {
+							<div class="empty">
+								<div class="empty-icon">
+									@Icon("sparkles", "lg")
+								</div>
+								<h3>What do you want to know?</h3>
+								<p>The agent reads pods, events, logs, metrics and recent changes, and cites the calls behind its answer.</p>
+								<div class="row">
+									for _, q := range []string{"Why is anything in this lab unhealthy?", "Which pods restarted in the last hour, and why?", "What changed in the last 30 minutes?", "Is anything close to its memory limit?"} {
+										<button class="btn btn-sm" type="button" data-fill={ q } data-fill-target="#chat-question">{ q }</button>
+									}
+								</div>
+							</div>
+						} else {
+							for _, m := range v.Current.Messages {
+								@ChatBubble(m)
+							}
+							if v.Current.PendingJob != "" {
+								@chatStream(v.Current.PendingJob)
+							}
+						}
+					</div>
+					if v.NoProvider {
+						<div class="chat-input">
+							@Alert("ai", "Add an AI provider first", "GitHub Copilot, Claude, Gemini, Ollama or any OpenAI-compatible API.") {
+								<a class="btn btn-sm btn-ai mt-s" href="/settings/ai">AI providers</a>
+							}
+						</div>
+					} else {
+						<form class="chat-input" hx-post="/ask" hx-target="#chat-log" hx-swap="beforeend">
+							<input type="hidden" id="chat-conversation" name="conversation" value={ currentID(v) }/>
+							<div class="stack tight grow">
+								<textarea class="input" id="chat-question" name="question" rows="2" placeholder="Ask about pods, rollouts, errors, metrics…  (Enter sends, Shift+Enter adds a line)" required autofocus>{ v.Prefill }</textarea>
+								<div class="row">
+									if v.Current == nil {
+										<select class="input filter-input" name="target" aria-label="Target">
+											for _, t := range v.Targets {
+												<option value={ t.ID } selected?={ t.ID == v.Target }>{ t.Label }</option>
+											}
+										</select>
+									} else {
+										<span class="tag">{ v.Current.Target }</span>
+									}
+									<select class="input filter-input" name="provider" aria-label="AI provider">
+										for _, pr := range v.Providers {
+											<option value={ pr.Name } selected?={ pr.Name == v.Provider }>{ pr.Label }</option>
+										}
+									</select>
+								</div>
+							</div>
+							<button class="btn btn-ai btn-lg" type="submit">
+								@Icon("send")
+								Ask
+							</button>
+						</form>
+					}
+				</div>
+			</div>
+			<div class="panel flush">
+				<div class="panel-head">
+					<h2>
+						@Icon("messages-square")
+						Conversations
+					</h2>
+				</div>
+				if len(v.Conversations) == 0 {
+					<div class="panel-body small muted">Your questions and the agent's answers are kept here.</div>
+				} else {
+					<ul class="list">
+						for _, c := range v.Conversations {
+							<li class={ templ.KV("active", c.Active) }>
+								<a class="grow" href={ templ.URL("/ask/" + c.ID) }>
+									<div class="primary truncate">{ c.Title }</div>
+									<div class="secondary">
+										<span class="mono">{ c.Target }</span>
+										·
+										@TimeAgo(c.Updated)
+									</div>
+								</a>
+								<button class="btn btn-ghost btn-icon btn-sm" hx-post={ "/ask/" + c.ID + "/delete" } hx-confirm="Delete this conversation?" data-confirm-label="Delete" data-danger aria-label="Delete">
+									@Icon("trash")
+								</button>
+							</li>
+						}
+					</ul>
+				}
+			</div>
+		</div>
+	}
+}
+
+// ChatBubble renders one message.
+templ ChatBubble(m ChatMessage) {
+	switch m.Role {
+		case "user":
+			<div class="msg user">
+				<div class="avatar">
+					@Icon("user-round", "sm")
+				</div>
+				<div class="bubble">{ m.Text }</div>
+			</div>
+		case "error":
+			<div class="msg ai">
+				<div class="avatar">
+					@Icon("triangle-alert", "sm")
+				</div>
+				<div class="bubble">
+					@Alert("bad", "The agent could not answer", m.Text)
+				</div>
+			</div>
+		default:
+			<div class="msg ai">
+				<div class="avatar">
+					@Icon("sparkles", "sm")
+				</div>
+				<div class="bubble">
+					@chatSteps(m.Steps)
+					@Raw(m.HTML)
+					if m.Model != "" {
+						<div class="small faint mt-s">{ m.Model }</div>
+					}
+				</div>
+			</div>
+	}
+}
+
+templ chatSteps(steps []ChatStep) {
+	if len(steps) > 0 {
+		<details class="mb-s">
+			<summary class="small muted">{ plural(len(steps), "tool call", "tool calls") }</summary>
+			<ul class="steps">
+				for _, s := range steps {
+					<li>
+						<span class={ "tool", templ.KV("bad-text", s.Error) }>{ s.Tool }</span>
+						<span class="args">{ s.Args }</span>
+					</li>
+				}
+			</ul>
+		</details>
+	}
+}
+
+// ChatPending is the question just asked, plus the answer streaming in.
+// With a conversation ID (a new conversation) it also updates the form.
+templ ChatPending(question, jobID, conversationID string) {
+	<div class="msg user">
+		<div class="avatar">
+			@Icon("user-round", "sm")
+		</div>
+		<div class="bubble">{ question }</div>
+	</div>
+	@chatStream(jobID)
+	if conversationID != "" {
+		<input type="hidden" id="chat-conversation" name="conversation" value={ conversationID } hx-swap-oob="true"/>
+	}
+}
+
+// chatStream is an answer being written. Each event replaces its whole
+// part, so a reconnecting stream never duplicates anything.
+templ chatStream(jobID string) {
+	<div class="msg ai" hx-ext="sse" sse-connect={ "/events/chat/" + jobID } sse-close="done" id={ "answer-" + jobID }>
+		<div class="avatar">
+			@Icon("sparkles", "sm")
+		</div>
+		<div class="bubble grow">
+			<ul class="steps mb-s" sse-swap="steps" hx-swap="innerHTML"></ul>
+			<div sse-swap="answer" hx-swap="outerHTML">
+				<div class="stream" sse-swap="text" hx-swap="innerHTML"></div>
+				<span class="typing"><i></i><i></i><i></i></span>
+			</div>
+		</div>
+	</div>
+}
+
+// ChatStepLines are the tool calls made so far.
+templ ChatStepLines(steps []ChatStep) {
+	for _, s := range steps {
+		<li>
+			<span class={ "tool", templ.KV("bad-text", s.Error) }>{ s.Tool }</span>
+			<span class="args">{ s.Args }</span>
+		</li>
+	}
+}
+
+// ChatAnswer is the final answer.
+templ ChatAnswer(html, model, errMsg string) {
+	<div>
+		if errMsg != "" {
+			@Alert("bad", "The agent could not answer", errMsg)
+		} else {
+			@Raw(html)
+			if model != "" {
+				<div class="small faint mt-s">{ model }</div>
+			}
+		}
+	</div>
+}
+
+func currentID(v ChatView) string {
+	if v.Current == nil {
+		return ""
+	}
+	return v.Current.ID
+}

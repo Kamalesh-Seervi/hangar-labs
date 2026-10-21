@@ -1,0 +1,29 @@
+variable "kubeconfig" {
+  description = "Kubeconfig of the hangar lab."
+  type        = string
+  default     = {{ hcl .Kubeconfig }}
+}
+
+variable "lab" {
+  description = "Name of the hangar lab."
+  type        = string
+  default     = {{ hcl .Lab }}
+}
+
+variable "domain" {
+  description = "The lab's domain; *.<domain> resolves to this machine."
+  type        = string
+  default     = {{ hcl .Domain }}
+}
+
+variable "https_port" {
+  description = "Port of the lab gateway's HTTPS listener."
+  type        = number
+  default     = {{ .HTTPSPort }}
+}
+
+variable "namespace" {
+  description = "Namespace for this project's resources."
+  type        = string
+  default     = {{ hcl .Name }}
+}

@@ -1,0 +1,17 @@
+# A second database in the lab's PostgreSQL cluster, managed declaratively by
+# CloudNativePG: create, change and drop databases with kubectl and GitOps
+# instead of SQL.
+#
+#   kubectl -n data apply -f database.yaml
+#   kubectl -n data get databases.postgresql.cnpg.io
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: inventory
+spec:
+  cluster:
+    name: pg
+  name: inventory
+  owner: app
+  # 'retain' keeps the data when this resource is deleted; 'delete' drops it.
+  databaseReclaimPolicy: retain

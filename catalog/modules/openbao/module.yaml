@@ -1,0 +1,34 @@
+apiVersion: hangar/v1alpha1
+kind: Module
+metadata:
+  name: openbao
+  title: OpenBao
+  description: Secrets management (the open-source fork of HashiCorp Vault) with a KV store, Kubernetes auth and the web UI. It configures itself on first start, unseals itself after every restart with a key derived for this lab, and keeps its data on a volume. Sign in with the userpass method as admin.
+  category: security
+  equivalents: {openshift: HashiCorp Vault (certified operator), gcp: Secret Manager}
+  docs: https://openbao.org/docs/
+spec:
+  namespace: openbao
+  dependsOn: [gateway]
+  resources: {cpu: 50m, memory: 128Mi}
+  helm:
+    repo: https://openbao.github.io/openbao-helm
+    chart: openbao
+    version: 0.30.4
+    values: values.yaml
+  manifests:
+    - file: secrets.yaml
+      phase: pre
+  endpoints:
+    - name: ui
+      title: OpenBao
+      host: bao
+      service: openbao
+      port: 8200
+      path: /ui/
+      credentials:
+        username: admin
+        secret: openbao-admin
+        passwordKey: password
+  health:
+    timeout: 5m

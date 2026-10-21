@@ -1,0 +1,224 @@
+# OpenShift security context constraints (SCCs), emulated with native
+# admission policies: CEL evaluated by the API server, with no webhooks or
+# controllers. Namespaces opt in with a label:
+#
+#   hangar.dev/scc: restricted-v2   OpenShift's default. Pods get its defaults
+#       (a UID and fsGroup from the namespace's range, RuntimeDefault seccomp,
+#       no privilege escalation, all capabilities dropped) and are rejected for
+#       UIDs outside the range (root included), privileged containers, added
+#       capabilities other than NET_BIND_SERVICE, host namespaces, host ports
+#       and volume types such as hostPath.
+#   hangar.dev/scc: anyuid          Any UID, but still no privileged containers,
+#       host namespaces, host ports or hostPath volumes.
+#
+# Like 'oc adm policy add-scc-to-user anyuid -z NAME', the namespace annotation
+# hangar.dev/scc-anyuid: "sa1,sa2" grants anyuid to those service accounts.
+# The UID range is read from openshift.io/sa.scc.uid-range, as on OpenShift
+# (default 1000680000/10000).
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicy
+metadata:
+  name: hangar-scc-defaults
+spec:
+  failurePolicy: Fail
+  reinvocationPolicy: IfNeeded
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE]
+        resources: [pods]
+    namespaceSelector:
+      matchLabels: {hangar.dev/scc: restricted-v2}
+  variables:
+    - name: annotations
+      expression: "has(namespaceObject.metadata.annotations) ? namespaceObject.metadata.annotations : {}"
+    - name: anyuid
+      expression: >-
+        'hangar.dev/scc-anyuid' in variables.annotations &&
+        variables.annotations['hangar.dev/scc-anyuid'].split(',').exists(s,
+          s.trim() == (has(object.spec.serviceAccountName) ? object.spec.serviceAccountName : 'default'))
+    - name: uid
+      expression: >-
+        int(('openshift.io/sa.scc.uid-range' in variables.annotations ?
+          variables.annotations['openshift.io/sa.scc.uid-range'] : '1000680000/10000').split('/')[0])
+  mutations:
+    # Pod-level defaults.
+    - patchType: ApplyConfiguration
+      applyConfiguration:
+        expression: >-
+          variables.anyuid ? Object{} : Object{
+            spec: Object.spec{
+              securityContext: Object.spec.securityContext{
+                runAsUser: has(object.spec.securityContext) && has(object.spec.securityContext.runAsUser) ?
+                  object.spec.securityContext.runAsUser : variables.uid,
+                fsGroup: has(object.spec.securityContext) && has(object.spec.securityContext.fsGroup) ?
+                  object.spec.securityContext.fsGroup : variables.uid,
+                seccompProfile: Object.spec.securityContext.seccompProfile{
+                  type: has(object.spec.securityContext) && has(object.spec.securityContext.seccompProfile) ?
+                    object.spec.securityContext.seccompProfile.type : 'RuntimeDefault'
+                }
+              }
+            }
+          }
+    # Container defaults: no privilege escalation. Capability lists are atomic,
+    # which apply configurations may not change, hence JSON patches. Privileged
+    # containers are left alone so that the validating policy rejects them with
+    # an SCC error rather than a field conflict.
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: >-
+          variables.anyuid ? [] :
+          object.spec.containers.transformList(i, c,
+            !(has(c.securityContext) && has(c.securityContext.privileged) && c.securityContext.privileged) &&
+            !(has(c.securityContext) && has(c.securityContext.allowPrivilegeEscalation)),
+            has(c.securityContext) ?
+              JSONPatch{op: 'add', path: '/spec/containers/' + string(i) + '/securityContext/allowPrivilegeEscalation', value: false} :
+              JSONPatch{op: 'add', path: '/spec/containers/' + string(i) + '/securityContext',
+                value: Object.spec.containers.securityContext{allowPrivilegeEscalation: false,
+                  capabilities: Object.spec.containers.securityContext.capabilities{drop: ['ALL']}}}) +
+          (!has(object.spec.initContainers) ? [] : object.spec.initContainers.transformList(i, c,
+            !(has(c.securityContext) && has(c.securityContext.privileged) && c.securityContext.privileged) &&
+            !(has(c.securityContext) && has(c.securityContext.allowPrivilegeEscalation)),
+            has(c.securityContext) ?
+              JSONPatch{op: 'add', path: '/spec/initContainers/' + string(i) + '/securityContext/allowPrivilegeEscalation', value: false} :
+              JSONPatch{op: 'add', path: '/spec/initContainers/' + string(i) + '/securityContext',
+                value: Object.spec.initContainers.securityContext{allowPrivilegeEscalation: false,
+                  capabilities: Object.spec.initContainers.securityContext.capabilities{drop: ['ALL']}}}))
+    # Container defaults: drop ALL capabilities (containers that had no
+    # securityContext got it above).
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: >-
+          variables.anyuid ? [] :
+          object.spec.containers.transformList(i, c,
+            has(c.securityContext) && !(has(c.securityContext.privileged) && c.securityContext.privileged) &&
+            !(has(c.securityContext.capabilities) && has(c.securityContext.capabilities.drop) &&
+              c.securityContext.capabilities.drop.exists(d, d == 'ALL')),
+            !has(c.securityContext.capabilities) ?
+              JSONPatch{op: 'add', path: '/spec/containers/' + string(i) + '/securityContext/capabilities',
+                value: Object.spec.containers.securityContext.capabilities{drop: ['ALL']}} :
+            !has(c.securityContext.capabilities.drop) ?
+              JSONPatch{op: 'add', path: '/spec/containers/' + string(i) + '/securityContext/capabilities/drop', value: ['ALL']} :
+              JSONPatch{op: 'add', path: '/spec/containers/' + string(i) + '/securityContext/capabilities/drop/-', value: 'ALL'}) +
+          (!has(object.spec.initContainers) ? [] : object.spec.initContainers.transformList(i, c,
+            has(c.securityContext) && !(has(c.securityContext.privileged) && c.securityContext.privileged) &&
+            !(has(c.securityContext.capabilities) && has(c.securityContext.capabilities.drop) &&
+              c.securityContext.capabilities.drop.exists(d, d == 'ALL')),
+            !has(c.securityContext.capabilities) ?
+              JSONPatch{op: 'add', path: '/spec/initContainers/' + string(i) + '/securityContext/capabilities',
+                value: Object.spec.initContainers.securityContext.capabilities{drop: ['ALL']}} :
+            !has(c.securityContext.capabilities.drop) ?
+              JSONPatch{op: 'add', path: '/spec/initContainers/' + string(i) + '/securityContext/capabilities/drop', value: ['ALL']} :
+              JSONPatch{op: 'add', path: '/spec/initContainers/' + string(i) + '/securityContext/capabilities/drop/-', value: 'ALL'}))
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicyBinding
+metadata:
+  name: hangar-scc-defaults
+spec:
+  policyName: hangar-scc-defaults
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: hangar-scc
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE]
+        resources: [pods]
+    namespaceSelector:
+      matchExpressions:
+        - {key: hangar.dev/scc, operator: In, values: [restricted-v2, anyuid]}
+  variables:
+    - name: annotations
+      expression: "has(namespaceObject.metadata.annotations) ? namespaceObject.metadata.annotations : {}"
+    - name: sa
+      expression: "has(object.spec.serviceAccountName) ? object.spec.serviceAccountName : 'default'"
+    - name: restricted
+      expression: >-
+        namespaceObject.metadata.labels['hangar.dev/scc'] == 'restricted-v2' &&
+        !('hangar.dev/scc-anyuid' in variables.annotations &&
+          variables.annotations['hangar.dev/scc-anyuid'].split(',').exists(s, s.trim() == variables.sa))
+    - name: range
+      expression: >-
+        ('openshift.io/sa.scc.uid-range' in variables.annotations ?
+          variables.annotations['openshift.io/sa.scc.uid-range'] : '1000680000/10000').split('/')
+    - name: min
+      expression: "int(variables.range[0])"
+    - name: max
+      expression: "variables.min + int(variables.range[1]) - 1"
+    - name: containers
+      expression: "object.spec.containers + (has(object.spec.initContainers) ? object.spec.initContainers : [])"
+    - name: denied
+      expression: >-
+        'unable to validate against any security context constraint: provider "' +
+        (variables.restricted ? 'restricted-v2' : 'anyuid') + '": '
+    - name: badUIDs
+      expression: >-
+        (has(object.spec.securityContext) && has(object.spec.securityContext.runAsUser) &&
+          (object.spec.securityContext.runAsUser < variables.min || object.spec.securityContext.runAsUser > variables.max) ?
+          ['spec.securityContext.runAsUser: Invalid value: ' + string(object.spec.securityContext.runAsUser)] : []) +
+        variables.containers.filter(c, has(c.securityContext) && has(c.securityContext.runAsUser) &&
+          (c.securityContext.runAsUser < variables.min || c.securityContext.runAsUser > variables.max))
+          .map(c, 'container ' + c.name + ' runAsUser: Invalid value: ' + string(c.securityContext.runAsUser))
+    - name: allowedVolume
+      expression: "['configMap', 'csi', 'downwardAPI', 'emptyDir', 'ephemeral', 'persistentVolumeClaim', 'projected', 'secret']"
+  validations:
+    - expression: "!variables.containers.exists(c, has(c.securityContext) && has(c.securityContext.privileged) && c.securityContext.privileged)"
+      messageExpression: >-
+        variables.denied + 'Forbidden: privileged containers are not allowed: ' +
+        variables.containers.filter(c, has(c.securityContext) && has(c.securityContext.privileged) && c.securityContext.privileged).map(c, c.name).join(', ')
+      reason: Forbidden
+    - expression: >-
+        !(has(object.spec.hostNetwork) && object.spec.hostNetwork) && !(has(object.spec.hostPID) && object.spec.hostPID) &&
+        !(has(object.spec.hostIPC) && object.spec.hostIPC)
+      messageExpression: "variables.denied + 'Forbidden: host network, PID and IPC namespaces are not allowed'"
+      reason: Forbidden
+    - expression: "!variables.containers.exists(c, has(c.ports) && c.ports.exists(p, has(p.hostPort) && p.hostPort != 0))"
+      messageExpression: "variables.denied + 'Forbidden: host ports are not allowed'"
+      reason: Forbidden
+    - expression: >-
+        !has(object.spec.volumes) || object.spec.volumes.all(v,
+          has(v.configMap) || has(v.csi) || has(v.downwardAPI) || has(v.emptyDir) || has(v.ephemeral) ||
+          has(v.persistentVolumeClaim) || has(v.projected) || has(v.secret))
+      messageExpression: >-
+        variables.denied + 'Forbidden: volumes other than ' + variables.allowedVolume.join(', ') + ' are not allowed: ' +
+        object.spec.volumes.filter(v, !(has(v.configMap) || has(v.csi) || has(v.downwardAPI) || has(v.emptyDir) ||
+          has(v.ephemeral) || has(v.persistentVolumeClaim) || has(v.projected) || has(v.secret))).map(v, v.name).join(', ')
+      reason: Forbidden
+    - expression: "!variables.restricted || size(variables.badUIDs) == 0"
+      messageExpression: >-
+        variables.denied + variables.badUIDs.join(', ') + ': must be in the ranges: [' +
+        string(variables.min) + ', ' + string(variables.max) + ']'
+      reason: Forbidden
+    - expression: >-
+        !variables.restricted || !variables.containers.exists(c, has(c.securityContext) &&
+          has(c.securityContext.allowPrivilegeEscalation) && c.securityContext.allowPrivilegeEscalation)
+      messageExpression: "variables.denied + 'Forbidden: allowPrivilegeEscalation must be false'"
+      reason: Forbidden
+    - expression: >-
+        !variables.restricted || variables.containers.all(c, !has(c.securityContext) || !has(c.securityContext.capabilities) ||
+          !has(c.securityContext.capabilities.add) || c.securityContext.capabilities.add.all(x, x == 'NET_BIND_SERVICE'))
+      messageExpression: "variables.denied + 'Forbidden: capabilities other than NET_BIND_SERVICE may not be added'"
+      reason: Forbidden
+    - expression: >-
+        !variables.restricted || (
+          !(has(object.spec.securityContext) && has(object.spec.securityContext.seccompProfile) &&
+            object.spec.securityContext.seccompProfile.type == 'Unconfined') &&
+          !variables.containers.exists(c, has(c.securityContext) && has(c.securityContext.seccompProfile) &&
+            c.securityContext.seccompProfile.type == 'Unconfined'))
+      messageExpression: "variables.denied + 'Forbidden: seccomp profile Unconfined is not allowed'"
+      reason: Forbidden
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: hangar-scc
+spec:
+  policyName: hangar-scc
+  validationActions: [Deny]

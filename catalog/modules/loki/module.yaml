@@ -1,0 +1,17 @@
+apiVersion: hangar/v1alpha1
+kind: Module
+metadata:
+  name: loki
+  title: Loki
+  description: Log aggregation in single-binary mode with filesystem storage. Receives logs over OTLP from the OpenTelemetry Collector.
+  category: observability
+  equivalents: {openshift: OpenShift Logging (LokiStack), gcp: Cloud Logging}
+  docs: https://grafana.com/docs/loki/latest/
+spec:
+  namespace: loki
+  resources: {cpu: 100m, memory: 384Mi}
+  helm:
+    repo: https://grafana.github.io/helm-charts
+    chart: loki
+    version: 7.3.0
+    values: values.yaml

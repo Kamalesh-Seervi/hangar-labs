@@ -1,0 +1,24 @@
+apiVersion: hangar/v1alpha1
+kind: Module
+metadata:
+  name: argo-rollouts
+  title: Argo Rollouts
+  description: Progressive delivery with canary and blue-green rollouts, analysis and automated rollback.
+  category: gitops
+  equivalents: {openshift: Argo Rollouts (OpenShift GitOps), gcp: Cloud Deploy canary}
+  docs: https://argo-rollouts.readthedocs.io/
+spec:
+  namespace: argo-rollouts
+  dependsOn: [gateway]
+  resources: {cpu: 20m, memory: 96Mi}
+  helm:
+    repo: https://argoproj.github.io/argo-helm
+    chart: argo-rollouts
+    version: 2.43.7
+    values: values.yaml
+  endpoints:
+    - name: dashboard
+      title: Argo Rollouts
+      host: rollouts
+      service: argo-rollouts-dashboard
+      port: 3100

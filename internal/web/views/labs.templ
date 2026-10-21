@@ -1,0 +1,585 @@
+package views
+
+import "strings"
+
+// LabsPage lists every lab.
+templ LabsPage(p Page, labs []LabCard) {
+	@Layout(p) {
+		@PageHead(Head{Eyebrow: "Fleet", Icon: "boxes", Title: "Labs", Sub: "Production-style platforms on this machine. Each lab is declared in a hangar.yaml blueprint."}) {
+			<a class="btn btn-primary" href="/labs/new">
+				@Icon("plus")
+				New lab
+			</a>
+		}
+		if len(labs) == 0 {
+			<div class="panel">
+				@Empty("boxes", "No labs yet", "Create one with the wizard: pick profiles (GitOps, observability, GCP, data, IaC, OpenShift-like, security), check it fits your machine, and hangar builds it.") {
+					<a class="btn btn-primary" href="/labs/new">
+						@Icon("plus")
+						New lab
+					</a>
+				}
+			</div>
+		} else {
+			<div class="grid auto">
+				for _, l := range labs {
+					@labCard(l)
+				}
+				<a class="lab-card new" href="/labs/new">
+					@Icon("plus", "xl")
+					<span>New lab</span>
+				</a>
+			</div>
+		}
+	}
+}
+
+templ labCard(l LabCard) {
+	<a class="lab-card" href={ templ.URL("/labs/" + l.Name) }>
+		<div class="head">
+			<span class={ lampClass(l.Status), templ.KV("live", l.Status == "creating" || l.Status == "destroying") }></span>
+			<span class="name">{ l.Name }</span>
+			if l.Current {
+				<span class="badge accent">current</span>
+			}
+			<span class="spacer"></span>
+			@Status(l.Status)
+		</div>
+		<div class="profiles">
+			<span class="tag">{ l.Provider }</span>
+			for _, pr := range l.Profiles {
+				<span class="tag">{ pr }</span>
+			}
+			if len(l.Profiles) == 0 {
+				<span class="tag">base</span>
+			}
+		</div>
+		if l.Message != "" {
+			<div class="small warn-text truncate">{ l.Message }</div>
+		}
+		<div class="mono small muted truncate">{ l.Gateway }</div>
+		<div class="meters">
+			<div>
+				<div class="k">Modules</div>
+				<div class="v">
+					{ itoa(l.Modules) }
+					if l.Failed > 0 {
+						<span class="bad-text">· { itoa(l.Failed) } failed</span>
+					}
+				</div>
+			</div>
+			<div><div class="k">Endpoints</div><div class="v">{ itoa(l.Endpoints) }</div></div>
+			<div>
+				<div class="k">Problems</div>
+				<div class={ "v", templ.KV("bad-text", l.Problems > 0), templ.KV("ok-text", l.Problems == 0) }>{ itoa(l.Problems) }</div>
+			</div>
+		</div>
+	</a>
+}
+
+var labTabs = []struct{ ID, Label, Icon string }{
+	{"overview", "Overview", "gauge"},
+	{"endpoints", "Endpoints", "globe"},
+	{"modules", "Modules", "package"},
+	{"topology", "Topology", "workflow"},
+	{"blueprint", "Blueprint", "file-code"},
+	{"problems", "Problems", "triangle-alert"},
+	{"jobs", "Jobs", "list-checks"},
+	{"settings", "Settings", "settings"},
+}
+
+// LabPage is a lab with its tabs.
+templ LabPage(p Page, v LabView) {
+	@Layout(p) {
+		<div class="page-head">
+			<div class="titles">
+				<div class="eyebrow">
+					@Icon("boxes", "sm")
+					Lab · { v.Provider }
+				</div>
+				<h1>
+					<span class={ lampClass(v.Status), templ.KV("live", v.Status == "creating" || v.Status == "destroying") }></span>
+					{ v.Name }
+					@Status(v.Status)
+				</h1>
+				<p class="sub mono">{ v.Gateway }</p>
+			</div>
+			<div class="actions">
+				<button class="btn" hx-post={ "/labs/" + v.Name + "/plan" } hx-target="#overlay" hx-swap="innerHTML" title="Preview what Apply would change">
+					@Icon("git-compare")
+					Plan
+				</button>
+				<button class="btn btn-primary" hx-post={ "/labs/" + v.Name + "/up" } title="Create or converge the lab from its blueprint">
+					@Icon("play")
+					Apply
+				</button>
+				if v.Stopped {
+					<button class="btn" hx-post={ "/labs/" + v.Name + "/resume" }>
+						@Icon("rotate-ccw")
+						Resume
+					</button>
+				} else {
+					<button class="btn" hx-post={ "/labs/" + v.Name + "/down" } hx-confirm={ "Stop lab " + v.Name + "? Its state is kept; Resume brings it back." } data-confirm-label="Stop">
+						@Icon("pause")
+						Stop
+					</button>
+				}
+			</div>
+		</div>
+		if v.EngineError != "" {
+			@Alert("warn", "The container engine is unavailable", "Showing what hangar recorded; live state and actions need the engine. "+v.EngineError) {
+				@Hints(v.EngineHints)
+				<a class="btn btn-sm mt-s" href="/doctor">
+					@Icon("stethoscope")
+					Run the doctor
+				</a>
+			}
+			<div class="mt-s"></div>
+		}
+		if v.ClusterMissing {
+			@Alert("bad", "The cluster is missing", "Its containers are gone (was the container engine reset?). Apply recreates the cluster and reinstalls every module.")
+		}
+		if v.ClockWarning != "" {
+			<div class="mt-s"></div>
+			@Alert("warn", "Clock skew", v.ClockWarning)
+		}
+		if v.Message != "" && !v.ClusterMissing {
+			<div class="mt-s"></div>
+			@Alert("warn", "", v.Message)
+		}
+		<nav class="tabs mt" aria-label="Lab sections">
+			for _, t := range labTabs {
+				<a class={ templ.KV("active", v.Tab == t.ID) } href={ templ.URL(tabURL(v.Name, t.ID)) }>
+					@Icon(t.Icon, "sm")
+					{ t.Label }
+					if t.ID == "problems" && len(v.Problems) > 0 {
+						<span class="count">{ itoa(len(v.Problems)) }</span>
+					}
+				</a>
+			}
+		</nav>
+		switch v.Tab {
+			case "endpoints":
+				@labEndpoints(v)
+			case "modules":
+				@labModules(v)
+			case "topology":
+				@labTopology(v)
+			case "blueprint":
+				@labBlueprint(v)
+			case "problems":
+				<div class="panel flush">
+					@ProblemList(v.Problems, "No active problems in this lab.")
+				</div>
+			case "jobs":
+				<div class="panel flush">
+					@JobTable(v.Jobs)
+				</div>
+			case "settings":
+				@labSettings(v)
+			default:
+				@labOverview(v)
+		}
+	}
+}
+
+func tabURL(lab, tab string) string {
+	if tab == "overview" {
+		return "/labs/" + lab
+	}
+	return "/labs/" + lab + "/" + tab
+}
+
+templ labOverview(v LabView) {
+	<div class="stats">
+		<div class="stat">
+			<div class="label">
+				@Icon("server", "sm")
+				Nodes
+			</div>
+			<div class="value">{ itoa(len(v.Nodes)) }</div>
+			<div class="foot">
+				for _, n := range v.Nodes {
+					<span class={ lampClass(n.State) } title={ n.Name + ": " + n.State }></span>
+				}
+			</div>
+		</div>
+		<div class={ "stat", templ.KV("bad", v.Failed > 0) }>
+			<div class="label">
+				@Icon("package", "sm")
+				Modules
+			</div>
+			<div class="value">{ itoa(v.Installed) }<small>/ { itoa(v.Installed + v.Failed + len(v.Missing)) }</small></div>
+			<div class="foot">
+				if v.Failed > 0 {
+					<span class="bad-text">{ plural(v.Failed, "failed module", "failed modules") }</span>
+				} else if len(v.Missing) > 0 {
+					<span class="warn-text">{ itoa(len(v.Missing)) } pending: Apply installs them</span>
+				} else {
+					<span class="ok-text">all installed</span>
+				}
+			</div>
+		</div>
+		<a class="stat" href={ templ.URL("/labs/" + v.Name + "/endpoints") }>
+			<div class="label">
+				@Icon("globe", "sm")
+				Endpoints
+			</div>
+			<div class="value">{ itoa(len(v.Endpoints)) }</div>
+			<div class="foot">HTTPS on *.{ v.Domain }</div>
+		</a>
+		<a class={ "stat", templ.KV("bad", len(v.Problems) > 0), templ.KV("ok", len(v.Problems) == 0) } href={ templ.URL("/labs/" + v.Name + "/problems") }>
+			<div class="label">
+				@Icon("triangle-alert", "sm")
+				Problems
+			</div>
+			<div class="value">{ itoa(len(v.Problems)) }</div>
+			<div class="foot">detected by rules, no AI needed</div>
+		</a>
+	</div>
+	<div class="grid main-side mt">
+		<div class="stack">
+			<div class="panel">
+				<div class="panel-head">
+					<h2>
+						@Icon("globe")
+						Endpoints
+					</h2>
+					<a class="btn btn-ghost btn-sm" href={ templ.URL("/labs/" + v.Name + "/endpoints") }>All</a>
+				</div>
+				@endpointList(v, 6)
+			</div>
+			<div class="panel">
+				<div class="panel-head">
+					<h2>
+						@Icon("triangle-alert")
+						Active problems
+					</h2>
+					<a class="btn btn-ghost btn-sm" href={ templ.URL("/problems?target=lab/" + v.Name) }>Open in Problems</a>
+				</div>
+				@ProblemList(v.Problems, "No active problems. hangar scans running labs every minute.")
+			</div>
+		</div>
+		<div class="stack">
+			<div class="panel">
+				<div class="panel-head">
+					<h2>
+						@Icon("gauge")
+						Resources
+					</h2>
+				</div>
+				<div class="panel-body">
+					<div class="row loose">
+						@Gauge(frac(v.MemoryBytes, v.EngineMemory), Bytes(v.MemoryBytes), "memory", 112)
+						@Gauge(frac(v.CPUMillis, int64(v.EngineCPUs)*1000), CPU(v.CPUMillis), "cpu", 112)
+					</div>
+					<p class="small muted mt-s">
+						Module requests against the container engine
+						if v.EngineMemory > 0 {
+							({ Bytes(v.EngineMemory) }, { itoa(v.EngineCPUs) } CPUs).
+						} else {
+							(capacity unknown).
+						}
+					</p>
+				</div>
+			</div>
+			<div class="panel">
+				<div class="panel-head">
+					<h2>
+						@Icon("server")
+						Cluster
+					</h2>
+				</div>
+				<div class="panel-body">
+					<dl class="dl">
+						<dt>Provider</dt>
+						<dd>{ v.Provider } <span class="mono muted">{ v.Cluster }</span></dd>
+						<dt>Nodes</dt>
+						<dd>
+							for _, n := range v.Nodes {
+								<div class="row tight"><span class={ lampClass(n.State) }></span> <span class="mono">{ n.Name }</span> <span class="muted small">{ n.State }</span></div>
+							}
+							if len(v.Nodes) == 0 {
+								<span class="muted">none running</span>
+							}
+						</dd>
+						<dt>Profiles</dt>
+						<dd>{ joinOr(v.Profiles, "base only") }</dd>
+						<dt>Created</dt>
+						<dd>
+							@TimeAgo(v.Created)
+						</dd>
+					</dl>
+				</div>
+			</div>
+			<div class="panel">
+				<div class="panel-head">
+					<h2>
+						@Icon("terminal")
+						kubectl
+					</h2>
+				</div>
+				<div class="panel-body stack tight">
+					<pre class="code wrap" id="kubeconfig-export">{ "export KUBECONFIG=" + v.Kubeconfig }</pre>
+					<div class="row">
+						@CopyButton("kubeconfig-export", "Copy")
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+}
+
+func frac(n, of int64) float64 {
+	if of <= 0 {
+		return 0
+	}
+	return float64(n) / float64(of)
+}
+
+templ endpointList(v LabView, limit int) {
+	if len(v.Endpoints) == 0 {
+		@Empty("globe", "No endpoints yet", "Endpoints appear once their modules are installed.")
+	} else {
+		<div>
+			for i, e := range v.Endpoints {
+				if limit <= 0 || i < limit {
+					<div class="endpoint">
+						<span class={ "item-icon", templ.KV("ok", e.Ready) }>
+							@Icon("globe", "sm")
+						</span>
+						<div class="grow">
+							<div class="primary">{ e.Title }</div>
+							<div class="url">
+								if e.Ready {
+									<a href={ templ.URL(e.URL) } target="_blank" rel="noopener noreferrer">{ e.URL }</a>
+								} else {
+									{ e.URL }
+								}
+							</div>
+						</div>
+						<div id={ "creds-" + e.ID } class="row tight">
+							if e.HasCredentials {
+								<button class="btn btn-sm" hx-get={ "/labs/" + v.Name + "/creds/" + e.Module + "/" + e.Name } hx-target={ "#creds-" + e.ID } hx-swap="innerHTML">
+									@Icon("key-round")
+									Login
+								</button>
+							}
+						</div>
+						@CopyText(e.URL, "Copy URL")
+						if e.Ready {
+							<a class="btn btn-sm" href={ templ.URL(e.URL) } target="_blank" rel="noopener noreferrer">
+								@Icon("external-link")
+								Open
+							</a>
+						}
+					</div>
+				}
+			}
+		</div>
+	}
+}
+
+templ labEndpoints(v LabView) {
+	<div class="panel">
+		<div class="panel-head">
+			<h2>
+				@Icon("globe")
+				Endpoints
+			</h2>
+			<span class="sub">Run <span class="inline-code">hangar trust</span> once (or Certificates) so browsers trust these URLs.</span>
+		</div>
+		@endpointList(v, 0)
+	</div>
+}
+
+// Creds reveals a login.
+templ Creds(user, password string) {
+	<span class="secret">{ user }</span>
+	<span class="secret">{ password }</span>
+	@CopyText(password, "Copy password")
+}
+
+templ labModules(v LabView) {
+	<div class="panel flush">
+		<div class="panel-head">
+			<h2>
+				@Icon("package")
+				Modules
+			</h2>
+			<input class="input filter-input" data-search data-filter="#module-rows tr" placeholder="Filter modules…" aria-label="Filter modules"/>
+		</div>
+		<div class="table-wrap">
+			<table class="table">
+				<thead><tr><th>Module</th><th>Status</th><th>Version</th><th>Updated</th><th>Message</th></tr></thead>
+				<tbody id="module-rows">
+					for _, m := range v.Modules {
+						<tr>
+							<td class="title-cell">
+								<a href="#" hx-get={ "/catalog/" + m.Name } hx-target="#overlay">{ m.Name }</a>
+								<div class="small muted">{ m.Title }</div>
+							</td>
+							<td>
+								@Status(m.Status)
+							</td>
+							<td class="mono">{ m.Version }</td>
+							<td>
+								@TimeAgo(m.Updated)
+							</td>
+							<td class="muted small break">{ m.Message }</td>
+						</tr>
+					}
+					for _, name := range v.Missing {
+						<tr>
+							<td class="title-cell"><a href="#" hx-get={ "/catalog/" + name } hx-target="#overlay">{ name }</a></td>
+							<td>
+								@Status("pending")
+							</td>
+							<td></td>
+							<td></td>
+							<td class="muted small">Apply installs it</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		</div>
+	</div>
+}
+
+templ labTopology(v LabView) {
+	<div class="panel">
+		<div class="panel-head">
+			<h2>
+				@Icon("workflow")
+				Module dependencies
+			</h2>
+			<div class="legend">
+				<span><span class="lamp ok"></span> installed</span>
+				<span><span class="lamp bad"></span> failed</span>
+				<span><span class="lamp warn"></span> pending</span>
+			</div>
+		</div>
+		<div class="panel-body table-wrap">
+			if len(v.Graph) == 0 {
+				@Empty("workflow", "Nothing to draw", "This lab has no modules yet.")
+			} else {
+				@DAG(v.Graph)
+				<p class="small muted mt-s">Modules install left to right: each starts once everything it depends on is ready, up to four at a time.</p>
+			}
+		</div>
+	</div>
+}
+
+templ labBlueprint(v LabView) {
+	if v.Editor == nil {
+		@Alert("warn", "No blueprint file", "This lab has no recorded hangar.yaml. Save one from Settings, or run hangar up from the lab's directory once.")
+	} else {
+		@Editor(*v.Editor)
+	}
+}
+
+templ labSettings(v LabView) {
+	<div class="grid cols-2">
+		<div class="panel">
+			<div class="panel-head">
+				<h2>
+					@Icon("file-text")
+					Files
+				</h2>
+			</div>
+			<div class="panel-body">
+				<dl class="dl">
+					<dt>Blueprint</dt>
+					<dd class="mono small">{ or(v.BlueprintPath, "–") }</dd>
+					<dt>Kubeconfig</dt>
+					<dd class="mono small">{ v.Kubeconfig }</dd>
+					<dt>Cluster</dt>
+					<dd class="mono small">{ v.Cluster }</dd>
+				</dl>
+			</div>
+		</div>
+		<div class="panel danger">
+			<div class="panel-head">
+				<h2>
+					@Icon("octagon-alert")
+					Danger zone
+				</h2>
+			</div>
+			<div class="panel-body stack">
+				<p class="muted">Destroying deletes the cluster and the lab's record. Data in the cluster is lost; the image caches and the blueprint file are kept.</p>
+				<div>
+					<button class="btn btn-danger" hx-get={ "/labs/" + v.Name + "/destroy" } hx-target="#overlay">
+						@Icon("trash")
+						Destroy lab…
+					</button>
+				</div>
+			</div>
+		</div>
+	</div>
+}
+
+func or(s, def string) string {
+	if strings.TrimSpace(s) == "" {
+		return def
+	}
+	return s
+}
+
+// PlanModal shows a plan preview.
+templ PlanModal(v PlanView) {
+	@Modal("Plan for "+v.Lab, "git-compare", true) {
+		<div class="modal-body stack">
+			if v.Error != "" {
+				@FormError(v.Error, v.Hints)
+			} else {
+				<div class="row">
+					if v.Changes {
+						<span class="badge info">changes</span>
+					} else {
+						<span class="badge ok">no changes</span>
+					}
+					<span class="muted">{ v.Summary }</span>
+				</div>
+				for _, w := range v.Warnings {
+					@Alert("warn", "", w)
+				}
+				<div class="table-wrap">
+					<table class="table">
+						<thead><tr><th>Action</th><th>Target</th><th>Reason</th></tr></thead>
+						<tbody>
+							for _, a := range v.Actions {
+								<tr>
+									<td><span class={ badgeClass(planLevel(a.Kind)) }>{ a.Kind }</span></td>
+									<td class="mono">{ a.Target }</td>
+									<td class="muted">{ a.Reason }</td>
+								</tr>
+							}
+						</tbody>
+					</table>
+				</div>
+				<p class="small muted">Module requests: { v.CPU } CPUs, { v.Memory } memory.</p>
+			}
+		</div>
+		<div class="modal-foot">
+			<button class="btn" type="button" data-close>Close</button>
+			if v.Error == "" && v.Changes {
+				<button class="btn btn-primary" hx-post={ "/labs/" + v.Lab + "/up" }>
+					@Icon("play")
+					Apply
+				</button>
+			}
+		</div>
+	}
+}
+
+func planLevel(kind string) string {
+	switch {
+	case strings.Contains(kind, "remove"), strings.Contains(kind, "delete"):
+		return "failed"
+	case strings.Contains(kind, "create"), strings.Contains(kind, "install"):
+		return "install"
+	case strings.Contains(kind, "upgrade"), strings.Contains(kind, "repair"), strings.Contains(kind, "start"):
+		return "pending"
+	}
+	return "keep"
+}

@@ -1,0 +1,21 @@
+apiVersion: hangar/v1alpha1
+kind: Module
+metadata:
+  name: cert-manager
+  title: cert-manager
+  description: Issues TLS certificates. Configured with a ClusterIssuer backed by the lab's local CA, so every endpoint gets trusted HTTPS.
+  category: security
+  equivalents: {openshift: cert-manager Operator for Red Hat OpenShift, gcp: Certificate Manager}
+  docs: https://cert-manager.io/docs/
+spec:
+  namespace: cert-manager
+  resources: {cpu: 100m, memory: 192Mi}
+  helm:
+    repo: https://charts.jetstack.io
+    chart: cert-manager
+    version: v1.21.2
+    values: values.yaml
+  manifests:
+    - file: ca-issuer.yaml
+  health:
+    timeout: 8m

@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Kamalesh-Seervi/hangar/main/schema/v1alpha1/lab.json
+#
+# The smallest lab: the base platform only (gateway with HTTPS, cert-manager,
+# metrics-server and the podinfo demo app). About 2 GiB of memory.
+#
+#   hangar up -f minimal.yaml
+apiVersion: hangar/v1alpha1
+kind: Lab
+metadata:
+  name: minimal
+spec:
+  nodes: {controlPlanes: 1, workers: 0}

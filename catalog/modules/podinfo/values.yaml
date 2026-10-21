@@ -1,0 +1,6 @@
+replicaCount: 1
+ui:
+  message: "Welcome to hangar lab {{ .Lab }}"
+  color: "#1f4b99"
+resources:
+  requests: {cpu: 10m, memory: 16Mi}

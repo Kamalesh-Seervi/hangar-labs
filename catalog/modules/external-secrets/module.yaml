@@ -1,0 +1,22 @@
+apiVersion: hangar/v1alpha1
+kind: Module
+metadata:
+  name: external-secrets
+  title: External Secrets Operator
+  description: Syncs secrets from OpenBao, cloud secret managers and more into Kubernetes Secrets. The ClusterSecretStore openbao reads the lab's OpenBao KV store with Kubernetes auth, and the secrets-demo namespace has an ExternalSecret that syncs secret/demo/app.
+  category: security
+  equivalents: {openshift: External Secrets Operator for Red Hat OpenShift, gcp: Secret Manager add-on for GKE}
+  docs: https://external-secrets.io/latest/
+spec:
+  namespace: external-secrets
+  dependsOn: [openbao]
+  resources: {cpu: 30m, memory: 160Mi}
+  helm:
+    repo: https://charts.external-secrets.io
+    chart: external-secrets
+    version: 2.13.0
+    values: values.yaml
+  manifests:
+    - file: store.yaml
+  health:
+    timeout: 5m

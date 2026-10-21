@@ -1,0 +1,30 @@
+excludeNamespaces: kube-system,kube-public,kube-node-lease,local-path-storage
+operator:
+  scanJobsConcurrentLimit: 2
+  builtInTrivyServer: true
+  vulnerabilityScannerScanOnlyCurrentRevisions: true
+  sbomGenerationEnabled: false
+  rbacAssessmentScannerEnabled: false
+  infraAssessmentScannerEnabled: false
+  clusterComplianceEnabled: false
+  scanJobTTL: 10m
+trivyOperator:
+  # Filesystem scans run each workload's own image, which the node pulls
+  # through the lab's registry caches; reading its files needs root.
+  scanJobPodTemplateContainerSecurityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop: [ALL]
+    privileged: false
+    readOnlyRootFilesystem: true
+    runAsUser: 0
+trivy:
+  command: filesystem
+  ignoreUnfixed: true
+  severity: MEDIUM,HIGH,CRITICAL
+  resources:
+    requests: {cpu: 100m, memory: 128Mi}
+    limits: {memory: 1Gi}
+resources:
+  requests: {cpu: 50m, memory: 128Mi}
+  limits: {memory: 512Mi}

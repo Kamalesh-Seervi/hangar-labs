@@ -1,0 +1,17 @@
+# Runs the verify-manifests pipeline (kubectl create, not apply: each run
+# gets a new name). The workspace is a volume claimed for this run only.
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  generateName: verify-manifests-
+spec:
+  pipelineRef:
+    name: verify-manifests
+  workspaces:
+    - name: source
+      volumeClaimTemplate:
+        spec:
+          accessModes: [ReadWriteOnce]
+          resources:
+            requests:
+              storage: 100Mi

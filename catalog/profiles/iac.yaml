@@ -1,0 +1,10 @@
+apiVersion: hangar/v1alpha1
+kind: Profile
+metadata:
+  name: iac
+  title: Infrastructure as code
+  description: Crossplane with the Kubernetes and Helm providers. Pair it with 'hangar iac init' for an OpenTofu or Terraform project whose state lives in the lab.
+spec:
+  modules:
+    - crossplane
+    - crossplane-config

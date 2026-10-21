@@ -1,0 +1,123 @@
+/* hangar design tokens: "mission control". Dark is the default; light and
+   system themes come from the same names. Fonts are embedded (SIL OFL). */
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("fonts/inter-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("fonts/inter-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("fonts/jetbrains-mono-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("fonts/jetbrains-mono-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+:root {
+  color-scheme: dark;
+  --font: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --bg: #06080c;
+  --bg-2: #090c12;
+  --s1: #0b0f16;
+  --s2: #0f141d;
+  --s3: #141b26;
+  --s4: #1a2330;
+  --s5: #212c3b;
+  --line: rgba(148, 163, 184, 0.09);
+  --line-2: rgba(148, 163, 184, 0.16);
+  --line-3: rgba(148, 163, 184, 0.26);
+
+  --text: #e7edf5;
+  --text-2: #b6c2d2;
+  --muted: #7f8ca0;
+  --faint: #556276;
+
+  --accent: #22d3ee;
+  --accent-2: #67e8f9;
+  --accent-ink: #031417;
+  --accent-soft: rgba(34, 211, 238, 0.11);
+  --accent-line: rgba(34, 211, 238, 0.32);
+  --accent-glow: rgba(34, 211, 238, 0.38);
+  --blue: #60a5fa;
+  --ok: #34d399;
+  --ok-soft: rgba(52, 211, 153, 0.12);
+  --warn: #fbbf24;
+  --warn-soft: rgba(251, 191, 36, 0.12);
+  --bad: #fb7185;
+  --bad-soft: rgba(251, 113, 133, 0.12);
+  --info: #60a5fa;
+  --info-soft: rgba(96, 165, 250, 0.12);
+  --ai: #a78bfa;
+  --ai-soft: rgba(167, 139, 250, 0.13);
+  --ai-line: rgba(167, 139, 250, 0.36);
+
+  --radius-xs: 5px;
+  --radius-s: 7px;
+  --radius: 10px;
+  --radius-l: 14px;
+  --shadow: 0 1px 0 rgba(255, 255, 255, 0.025) inset, 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-pop: 0 18px 48px -12px rgba(0, 0, 0, 0.7), 0 0 0 1px var(--line-2);
+  --ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent-line);
+
+  --sidebar-w: 248px;
+  --topbar-h: 56px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* The terminal stays dark in every theme. */
+  --term-bg: #05070a;
+  --term-text: #d7e0ec;
+}
+
+/* Light tokens, for data-theme="light" and for "system" on a light OS
+   (the two blocks must stay identical). */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f3f5f9; --bg-2: #eef1f6; --s1: #ffffff; --s2: #ffffff; --s3: #f6f8fb; --s4: #eef2f7; --s5: #e4e9f1;
+  --line: rgba(15, 23, 42, 0.08); --line-2: rgba(15, 23, 42, 0.13); --line-3: rgba(15, 23, 42, 0.22);
+  --text: #0b1220; --text-2: #334155; --muted: #5b6778; --faint: #8a95a6;
+  --accent: #0891b2; --accent-2: #0e7490; --accent-ink: #ffffff; --accent-soft: rgba(8, 145, 178, 0.09);
+  --accent-line: rgba(8, 145, 178, 0.35); --accent-glow: rgba(8, 145, 178, 0.25); --blue: #2563eb;
+  --ok: #059669; --ok-soft: rgba(5, 150, 105, 0.1); --warn: #b45309; --warn-soft: rgba(217, 119, 6, 0.11);
+  --bad: #e11d48; --bad-soft: rgba(225, 29, 72, 0.09); --info: #2563eb; --info-soft: rgba(37, 99, 235, 0.09);
+  --ai: #7c3aed; --ai-soft: rgba(124, 58, 237, 0.09); --ai-line: rgba(124, 58, 237, 0.3);
+  --shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 1px 1px rgba(15, 23, 42, 0.03);
+  --shadow-pop: 0 20px 48px -12px rgba(15, 23, 42, 0.25), 0 0 0 1px var(--line-2);
+}
+@media (prefers-color-scheme: light) {
+  :root[data-theme="system"] {
+    color-scheme: light;
+    --bg: #f3f5f9; --bg-2: #eef1f6; --s1: #ffffff; --s2: #ffffff; --s3: #f6f8fb; --s4: #eef2f7; --s5: #e4e9f1;
+    --line: rgba(15, 23, 42, 0.08); --line-2: rgba(15, 23, 42, 0.13); --line-3: rgba(15, 23, 42, 0.22);
+    --text: #0b1220; --text-2: #334155; --muted: #5b6778; --faint: #8a95a6;
+    --accent: #0891b2; --accent-2: #0e7490; --accent-ink: #ffffff; --accent-soft: rgba(8, 145, 178, 0.09);
+    --accent-line: rgba(8, 145, 178, 0.35); --accent-glow: rgba(8, 145, 178, 0.25); --blue: #2563eb;
+    --ok: #059669; --ok-soft: rgba(5, 150, 105, 0.1); --warn: #b45309; --warn-soft: rgba(217, 119, 6, 0.11);
+    --bad: #e11d48; --bad-soft: rgba(225, 29, 72, 0.09); --info: #2563eb; --info-soft: rgba(37, 99, 235, 0.09);
+    --ai: #7c3aed; --ai-soft: rgba(124, 58, 237, 0.09); --ai-line: rgba(124, 58, 237, 0.3);
+    --shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 1px 1px rgba(15, 23, 42, 0.03);
+    --shadow-pop: 0 20px 48px -12px rgba(15, 23, 42, 0.25), 0 0 0 1px var(--line-2);
+  }
+}

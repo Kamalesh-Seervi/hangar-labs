@@ -1,0 +1,114 @@
+injector:
+  enabled: false
+server:
+  resources:
+    requests: {cpu: 50m, memory: 128Mi}
+    limits: {memory: 512Mi}
+  dataStorage:
+    size: 1Gi
+  extraSecretEnvironmentVars:
+    - {envName: BAO_ADMIN_PASSWORD, secretName: openbao-admin, secretKey: password}
+    - {envName: BAO_DEMO_PASSWORD, secretName: openbao-admin, secretKey: demo-password}
+  volumes:
+    - name: seal
+      secret: {secretName: openbao-seal}
+  volumeMounts:
+    - {name: seal, mountPath: /openbao/seal, readOnly: true}
+  standalone:
+    enabled: true
+    config: |
+      ui = true
+
+      listener "tcp" {
+        tls_disable     = 1
+        address         = "[::]:8200"
+        cluster_address = "[::]:8201"
+      }
+
+      storage "pebbledb" {
+        path = "/openbao/data/pebbledb"
+      }
+
+      # Unseal with the lab's key (Secret openbao-seal) after every restart.
+      seal "static" {
+        current_key_id = "hangar-1"
+        current_key    = "file:///openbao/seal/key"
+      }
+
+      # Configuration applied once, on first start. No root token is kept:
+      # sign in with userpass as admin.
+      initialize "admin" {
+        request "enable-userpass" {
+          operation = "update"
+          path      = "sys/auth/userpass"
+          data      = { type = "userpass" }
+        }
+        request "admin-policy" {
+          operation = "update"
+          path      = "sys/policies/acl/admin"
+          data = {
+            policy = "path \"*\" { capabilities = [\"create\", \"read\", \"update\", \"patch\", \"delete\", \"list\", \"sudo\"] }"
+          }
+        }
+        request "admin-user" {
+          operation = "update"
+          path      = "auth/userpass/users/admin"
+          data = {
+            token_policies = ["admin"]
+            password       = { eval_type = "string", eval_source = "env", env_var = "BAO_ADMIN_PASSWORD" }
+          }
+        }
+      }
+
+      initialize "kv" {
+        request "mount" {
+          operation = "update"
+          path      = "sys/mounts/secret"
+          data = {
+            type        = "kv"
+            description = "Lab secrets"
+            options     = { version = "2" }
+          }
+        }
+        request "demo" {
+          operation = "update"
+          path      = "secret/data/demo/app"
+          data = {
+            data = {
+              username = "demo"
+              password = { eval_type = "string", eval_source = "env", env_var = "BAO_DEMO_PASSWORD" }
+            }
+          }
+        }
+      }
+
+      # Kubernetes auth for the External Secrets Operator.
+      initialize "kubernetes" {
+        request "enable" {
+          operation = "update"
+          path      = "sys/auth/kubernetes"
+          data      = { type = "kubernetes" }
+        }
+        request "config" {
+          operation = "update"
+          path      = "auth/kubernetes/config"
+          data      = { kubernetes_host = "https://kubernetes.default.svc" }
+        }
+        request "eso-policy" {
+          operation = "update"
+          path      = "sys/policies/acl/external-secrets"
+          data = {
+            policy = "path \"secret/data/*\" { capabilities = [\"read\"] }\npath \"secret/metadata/*\" { capabilities = [\"read\", \"list\"] }"
+          }
+        }
+        request "eso-role" {
+          operation = "update"
+          path      = "auth/kubernetes/role/external-secrets"
+          data = {
+            bound_service_account_names      = ["external-secrets"]
+            bound_service_account_namespaces = ["external-secrets"]
+            token_policies                   = ["external-secrets"]
+            token_ttl                        = "1h"
+          }
+        }
+      }

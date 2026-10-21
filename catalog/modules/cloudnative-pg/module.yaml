@@ -1,0 +1,17 @@
+apiVersion: hangar/v1alpha1
+kind: Module
+metadata:
+  name: cloudnative-pg
+  title: CloudNativePG
+  description: Kubernetes operator that runs PostgreSQL clusters with failover, backups and rolling updates declared as a Cluster resource.
+  category: data
+  equivalents: {openshift: Crunchy Postgres for Kubernetes / EDB Postgres (OperatorHub), gcp: Cloud SQL for PostgreSQL}
+  docs: https://cloudnative-pg.io/documentation/
+spec:
+  namespace: cnpg-system
+  resources: {cpu: 50m, memory: 128Mi}
+  helm:
+    repo: https://cloudnative-pg.github.io/charts
+    chart: cloudnative-pg
+    version: 0.29.1
+    values: values.yaml

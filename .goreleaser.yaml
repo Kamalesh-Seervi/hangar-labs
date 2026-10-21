@@ -1,0 +1,108 @@
+# yaml-language-server: $schema=https://goreleaser.com/static/schema.json
+version: 2
+
+project_name: hangar
+
+before:
+  hooks:
+    - go mod download
+    - ./hack/gen-release-assets.sh
+
+builds:
+  - id: hangar
+    main: ./cmd/hangar
+    binary: hangar
+    env:
+      - CGO_ENABLED=0
+    goos: [darwin, linux]
+    goarch: [amd64, arm64]
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w
+      - -X github.com/Kamalesh-Seervi/hangar/internal/version.version={{ .Version }}
+      - -X github.com/Kamalesh-Seervi/hangar/internal/version.commit={{ .FullCommit }}
+      - -X github.com/Kamalesh-Seervi/hangar/internal/version.date={{ .CommitDate }}
+    mod_timestamp: "{{ .CommitTimestamp }}"
+
+archives:
+  - id: hangar
+    formats: [tar.gz]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - LICENSE
+      - README.md
+      - completions/*
+      - manpages/*
+
+checksum:
+  name_template: checksums.txt
+
+sboms:
+  - artifacts: archive
+
+signs:
+  - cmd: cosign
+    signature: "${artifact}.sigstore.json"
+    args: ["sign-blob", "--bundle=${signature}", "${artifact}", "--yes"]
+    artifacts: checksum
+
+changelog:
+  use: github
+  sort: asc
+  groups:
+    - title: Features
+      regexp: '^.*?feat(\(.+\))??!?:.+$'
+      order: 0
+    - title: Bug fixes
+      regexp: '^.*?fix(\(.+\))??!?:.+$'
+      order: 1
+    - title: Other changes
+      order: 999
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+      - "^chore\\(deps\\):"
+
+homebrew_casks:
+  - name: hangar
+    repository:
+      owner: Kamalesh-Seervi
+      name: homebrew-tap
+      token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
+    directory: Casks
+    homepage: https://github.com/Kamalesh-Seervi/hangar
+    description: "Flight simulator for DevOps: a production-style DevOps lab on your laptop"
+    license: Apache-2.0
+    commit_msg_template: "chore: update {{ .ProjectName }} cask to {{ .Tag }}"
+    skip_upload: auto # never publish pre-releases to the tap
+    completions:
+      bash: completions/hangar.bash
+      zsh: completions/hangar.zsh
+      fish: completions/hangar.fish
+    manpages:
+      - manpages/hangar.1.gz
+    hooks:
+      post:
+        # Releases are not notarized yet; clear the quarantine attribute so
+        # Gatekeeper does not block the binary.
+        install: |
+          if OS.mac? && system_command("/usr/bin/xattr", args: ["-h"]).exit_status == 0
+            system_command "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "#{staged_path}/hangar"]
+          end
+    caveats: "Run `hangar doctor`, then `hangar init` and `hangar up` to create your first lab. `hangar daemon install` keeps the dashboard running in the background; re-run it after upgrades."
+
+release:
+  github:
+    owner: Kamalesh-Seervi
+    name: hangar
+  prerelease: auto
+  footer: |
+    **Verify this release** (cosign keyless, GitHub OIDC):
+    ```sh
+    cosign verify-blob --bundle checksums.txt.sigstore.json \
+      --certificate-identity-regexp 'https://github.com/Kamalesh-Seervi/hangar/.github/workflows/release.yml@refs/tags/.*' \
+      --certificate-oidc-issuer https://token.actions.githubusercontent.com checksums.txt
+    sha256sum --ignore-missing -c checksums.txt
+    ```

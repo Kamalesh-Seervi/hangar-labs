@@ -1,0 +1,572 @@
+package views
+
+// MCPPage manages both directions of MCP: hangar's server for editors and
+// external servers for hangar's agent.
+templ MCPPage(p Page, v MCPView) {
+	@Layout(p) {
+		@PageHead(Head{Eyebrow: "Integrations", Icon: "plug", Title: "MCP", Sub: "hangar speaks the Model Context Protocol both ways: it serves its AIOps tools to VS Code, Claude, Cursor and the Copilot CLI, and gives its own agent the tools of other MCP servers, such as GitHub, Grafana, Dynatrace or Kubernetes."}) {
+			<button class="btn btn-primary" hx-get="/mcp/servers/new" hx-target="#overlay">
+				@Icon("plus")
+				Add server
+			</button>
+		}
+		<nav class="tabs" aria-label="MCP sections">
+			<a class={ templ.KV("active", v.Tab == "servers") } href="/mcp">
+				@Icon("plug-zap", "sm")
+				External servers
+				if len(v.Servers) > 0 {
+					<span class="count">{ itoa(len(v.Servers)) }</span>
+				}
+			</a>
+			<a class={ templ.KV("active", v.Tab == "clients") } href="/mcp?tab=clients">
+				@Icon("square-terminal", "sm")
+				Use hangar from your editor
+			</a>
+			<a class={ templ.KV("active", v.Tab == "tools") } href="/mcp?tab=tools">
+				@Icon("wrench", "sm")
+				hangar's tools
+			</a>
+			<a class={ templ.KV("active", v.Tab == "activity") } href="/mcp?tab=activity">
+				@Icon("activity", "sm")
+				Activity
+			</a>
+		</nav>
+		switch v.Tab {
+			case "clients":
+				@mcpClients(v)
+			case "tools":
+				@mcpTools(v)
+			case "activity":
+				@mcpActivity(v)
+			default:
+				@mcpServers(v)
+		}
+	}
+}
+
+var mcpPresets = []KV{
+	{Key: "github", Value: "GitHub"},
+	{Key: "grafana", Value: "Grafana"},
+	{Key: "dynatrace", Value: "Dynatrace"},
+	{Key: "kubernetes", Value: "Kubernetes"},
+}
+
+templ mcpServers(v MCPView) {
+	if len(v.Servers) == 0 {
+		<div class="panel">
+			@Empty("plug-zap", "No external MCP servers", "Connect the tools you already use. The agent gets their tools next to its own: read-only tools run directly, anything else waits for your approval, and every call is audited.") {
+				for _, pr := range mcpPresets {
+					<button class="btn" hx-get="/mcp/servers/new" hx-vals={ jsonVals("preset", pr.Key) } hx-target="#overlay">
+						@Icon("plus")
+						{ pr.Value }
+					</button>
+				}
+				<button class="btn btn-primary" hx-get="/mcp/servers/new" hx-target="#overlay">Custom server</button>
+			}
+		</div>
+	} else {
+		<div class="grid auto">
+			for _, s := range v.Servers {
+				@mcpServerCard(s)
+			}
+		</div>
+		<div class="row mt small muted">
+			Quick add:
+			for _, pr := range mcpPresets {
+				<button class="btn btn-ghost btn-sm" hx-get="/mcp/servers/new" hx-vals={ jsonVals("preset", pr.Key) } hx-target="#overlay">{ pr.Value }</button>
+			}
+		</div>
+	}
+}
+
+func mcpLamp(s MCPServerRow) string {
+	switch {
+	case s.Disabled:
+		return "lamp"
+	case s.State == "connected":
+		return "lamp ok"
+	case s.State == "error":
+		return "lamp bad"
+	}
+	return "lamp info"
+}
+
+templ mcpServerCard(s MCPServerRow) {
+	<div class="panel" id={ "mcp-" + s.Name }>
+		<div class="panel-head">
+			<h2>
+				<span class={ mcpLamp(s), templ.KV("live", s.State == "connected" && !s.Disabled) }></span>
+				{ s.Name }
+				<span class="tag">{ s.Transport }</span>
+				if s.Local {
+					<span class="badge ok">local</span>
+				}
+				if s.Disabled {
+					<span class="badge">disabled</span>
+				}
+			</h2>
+			<details class="menu">
+				<summary class="btn btn-ghost btn-icon btn-sm" aria-label="More actions">
+					@Icon("ellipsis")
+				</summary>
+				<div class="menu-pop">
+					<button class="menu-item" hx-get={ "/mcp/servers/" + s.Name + "/edit" } hx-target="#overlay">
+						@Icon("pencil")
+						Edit
+					</button>
+					<button class="menu-item" hx-get={ "/mcp/servers/" + s.Name + "/login" } hx-target="#overlay">
+						@Icon("key-round")
+						Set a secret
+					</button>
+					if s.Disabled {
+						<button class="menu-item" hx-post={ "/mcp/servers/" + s.Name + "/enable" }>
+							@Icon("power")
+							Enable
+						</button>
+					} else {
+						<button class="menu-item" hx-post={ "/mcp/servers/" + s.Name + "/disable" }>
+							@Icon("circle-pause")
+							Disable
+						</button>
+					}
+					<div class="menu-sep"></div>
+					<button class="menu-item danger" hx-post={ "/mcp/servers/" + s.Name + "/remove" } hx-confirm={ "Remove MCP server " + s.Name + " and the secrets hangar stored for it?" } data-confirm-label="Remove" data-danger>
+						@Icon("trash")
+						Remove
+					</button>
+				</div>
+			</details>
+		</div>
+		<div class="panel-body stack">
+			<dl class="dl">
+				<dt>Endpoint</dt>
+				<dd class="mono small break">{ s.Endpoint }</dd>
+				<dt>Used by</dt>
+				<dd class="small">{ s.Targets }</dd>
+				<dt>Tools</dt>
+				<dd class="small">
+					if s.Tools > 0 {
+						{ itoa(s.Tools) } · { itoa(s.Allowed) } allowed · { itoa(s.ReadOnly) } read-only
+					} else {
+						<span class="muted">not listed yet: test the server</span>
+					}
+				</dd>
+				if s.ServerInfo != "" {
+					<dt>Server</dt>
+					<dd class="small mono">{ s.ServerInfo }</dd>
+				}
+				if len(s.Secrets) > 0 {
+					<dt>Secrets</dt>
+					<dd class="stack tight">
+						for _, kv := range s.Secrets {
+							<div class="small"><span class="mono">{ kv.Key }</span> <span class="muted mono">{ kv.Value }</span></div>
+						}
+					</dd>
+				}
+				<dt>Timeout</dt>
+				<dd class="small mono">{ s.Timeout }</dd>
+				if !s.LastUsed.IsZero() {
+					<dt>Last used</dt>
+					<dd class="small">
+						@TimeAgo(s.LastUsed)
+						if s.Latency != "" {
+							<span class="muted">· connected in { s.Latency }</span>
+						}
+					</dd>
+				}
+			</dl>
+			if s.LastError != "" {
+				@Alert("bad", "Last error", s.LastError)
+			}
+			<div class="row between">
+				<div class="row tight">
+					<button class="btn btn-sm" hx-post={ "/mcp/servers/" + s.Name + "/test" } hx-target={ "#mcp-test-" + s.Name } hx-swap="innerHTML">
+						@Icon("zap")
+						Test
+					</button>
+					<button class="btn btn-sm" hx-get={ "/mcp/servers/" + s.Name + "/tools" } hx-target="#overlay">
+						@Icon("wrench")
+						Tools
+					</button>
+				</div>
+				<div id={ "mcp-test-" + s.Name } class="small grow right"></div>
+			</div>
+		</div>
+	</div>
+}
+
+templ mcpClients(v MCPView) {
+	<div class="stack" id="mcp-clients">
+		<div class="panel">
+			<div class="panel-body row between">
+				<div class="stack tight">
+					<strong>Serve hangar's AIOps tools over MCP</strong>
+					<span class="small muted">Clients start <span class="mono">{ v.Command } mcp</span> on demand. Its tools are redacted and audited, attached clusters stay read-only, and lab changes wait under Approvals.</span>
+				</div>
+				if len(v.Targets) > 0 {
+					<label class="row tight small">
+						Serve
+						<select class="input filter-input" name="serve" hx-get="/mcp?tab=clients" hx-target="#mcp-clients" hx-select="#mcp-clients" hx-swap="outerHTML" hx-push-url="true" aria-label="Lab or cluster to serve">
+							for _, t := range v.Targets {
+								<option value={ t.ID } selected?={ t.ID == v.Serve }>{ t.Label }</option>
+							}
+						</select>
+					</label>
+				}
+			</div>
+		</div>
+		<div class="grid cols-2">
+			for _, c := range v.Clients {
+				<div class="panel">
+					<div class="panel-head">
+						<h2>
+							@Icon(mcpClientIcon(c.ID))
+							{ c.Title }
+						</h2>
+						switch c.Status {
+							case "current":
+								<span class="badge ok">
+									@Icon("circle-check", "xs")
+									configured
+								</span>
+							case "different":
+								<span class="badge warn">configured differently</span>
+							case "missing":
+								<span class="badge">not configured</span>
+						}
+					</div>
+					<div class="panel-body stack">
+						<div class="row nowrap small">
+							<span class="mono muted truncate grow" title={ c.File }>{ c.File }</span>
+							@CopyText(c.File, "Copy the path")
+						</div>
+						if c.Error != "" {
+							@Alert("warn", "", c.Error)
+						}
+						@Code("mcp-snippet-"+c.ID, c.Snippet, false)
+						<div class="row">
+							@CopyButton("mcp-snippet-"+c.ID, "Copy")
+							<button class="btn btn-sm btn-primary" hx-post={ "/mcp/clients/" + c.ID + "/write" } hx-vals={ jsonVals("serve", v.Serve) } hx-confirm={ "Merge the hangar server into " + c.File + "? Other servers stay; the old file is kept as .bak." } data-confirm-label="Write">
+								@Icon("save")
+								Write to config
+							</button>
+							<span class="small faint mono">{ "hangar mcp config --client " + c.ID + " --write" }</span>
+						</div>
+					</div>
+				</div>
+			}
+		</div>
+	</div>
+}
+
+func mcpClientIcon(id string) string {
+	switch id {
+	case "copilot":
+		return "terminal"
+	case "claude":
+		return "bot-message-square"
+	}
+	return "file-braces"
+}
+
+templ mcpTools(v MCPView) {
+	<div class="panel flush">
+		<div class="panel-head">
+			<h2>
+				@Icon("wrench")
+				{ plural(len(v.Tools), "tool", "tools") + " for labs" }
+			</h2>
+			<span class="small muted">Attached clusters get only the read-only ones.</span>
+		</div>
+		<div class="table-wrap">
+			<table class="table">
+				<thead>
+					<tr><th>Tool</th><th>Kind</th><th>What it does</th></tr>
+				</thead>
+				<tbody>
+					for _, t := range v.Tools {
+						<tr>
+							<td class="mono nowrap">{ t.Name }</td>
+							<td>
+								if t.Write {
+									<span class="badge ai">change · needs approval</span>
+								} else {
+									<span class="badge ok">read-only</span>
+								}
+							</td>
+							<td class="small">{ t.Description }</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		</div>
+	</div>
+}
+
+templ mcpActivity(v MCPView) {
+	<div class="panel flush">
+		<div class="panel-head">
+			<h2>
+				@Icon("activity")
+				MCP clients and external tools
+			</h2>
+			<a class="btn btn-ghost btn-sm" href="/audit">Full audit log</a>
+		</div>
+		if len(v.Activity) == 0 {
+			<div class="panel-body small muted">No MCP calls yet. Calls from MCP clients and the agent's calls to external servers appear here.</div>
+		} else {
+			<div class="table-wrap">
+				<table class="table">
+					<thead>
+						<tr><th>When</th><th>Actor</th><th>Target</th><th>Tool</th><th>Outcome</th><th>Detail</th></tr>
+					</thead>
+					<tbody>
+						for _, e := range v.Activity {
+							<tr>
+								<td class="nowrap">
+									@TimeAgo(e.At)
+								</td>
+								<td class="mono small">{ e.Actor }</td>
+								<td class="mono small">{ e.Target }</td>
+								<td class="mono small">{ e.Tool }</td>
+								<td>
+									@Status(e.Outcome)
+								</td>
+								<td class="small truncate" title={ e.Detail }>{ e.Detail }</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+		}
+	</div>
+}
+
+// MCPServerFormModal adds or edits an external MCP server.
+templ MCPServerFormModal(f MCPServerForm) {
+	<dialog class="modal wide" data-autoshow data-remove-on-close aria-labelledby="mcp-form-title" id="mcp-form">
+		<form hx-post="/mcp/servers" hx-target="#mcp-form" hx-swap="outerHTML">
+			<div class="modal-head">
+				@Icon("plug-zap")
+				<h2 id="mcp-form-title">
+					if f.Edit {
+						Edit { f.Name }
+					} else {
+						Add an MCP server
+					}
+				</h2>
+				<button class="btn btn-ghost btn-icon btn-sm" type="button" data-close aria-label="Close">
+					@Icon("x")
+				</button>
+			</div>
+			<div class="modal-body stack">
+				if f.Error != "" {
+					@FormError(f.Error, f.Hints)
+				} else if f.Note != "" {
+					@Alert("info", "Setup", f.Note)
+				}
+				<input type="hidden" name="edit" value={ boolStr(f.Edit) }/>
+				<div class="form-grid">
+					<div class="field">
+						<label for="mf-name" class="req">Name</label>
+						if f.Edit {
+							<input class="input mono" id="mf-name" name="name" value={ f.Name } readonly/>
+						} else {
+							<input class="input mono" id="mf-name" name="name" value={ f.Name } required pattern="[a-z0-9]([a-z0-9-]*[a-z0-9])?" placeholder="github" autofocus/>
+						}
+						<span class="help">Its tools reach the agent as <span class="mono">NAME__tool</span>.</span>
+					</div>
+					<div class="field">
+						<span class="label">Transport</span>
+						<div class="segmented" role="radiogroup">
+							<label>
+								<input type="radio" name="transport" value="stdio" checked?={ f.Transport != "http" } hx-get="/mcp/servers/new" hx-target="#mcp-form" hx-swap="outerHTML" hx-include="closest form"/>
+								<span>
+									@Icon("terminal", "sm")
+									Command (stdio)
+								</span>
+							</label>
+							<label>
+								<input type="radio" name="transport" value="http" checked?={ f.Transport == "http" } hx-get="/mcp/servers/new" hx-target="#mcp-form" hx-swap="outerHTML" hx-include="closest form"/>
+								<span>
+									@Icon("globe", "sm")
+									URL (HTTP)
+								</span>
+							</label>
+						</div>
+					</div>
+					if f.Transport == "http" {
+						<div class="field span-2">
+							<label for="mf-url" class="req">URL</label>
+							<input class="input mono" id="mf-url" name="url" value={ f.URL } required placeholder="https://api.githubcopilot.com/mcp/"/>
+							<span class="help">A Streamable HTTP endpoint. Put credentials in headers, not in the URL.</span>
+						</div>
+						<div class="field span-2">
+							<label for="mf-headers">Headers</label>
+							<textarea class="input mono" id="mf-headers" name="headers" rows="2" placeholder="X-Team=platform">{ f.Headers }</textarea>
+							<span class="help">One <span class="mono">Name=value</span> per line. Values can be <span class="mono">env:VAR</span>; set tokens with Set a secret after saving.</span>
+						</div>
+					} else {
+						<div class="field span-2">
+							<label for="mf-command" class="req">Command</label>
+							<input class="input mono" id="mf-command" name="command" value={ f.Command } required placeholder="npx"/>
+							<span class="help">Runs directly, never through a shell.</span>
+						</div>
+						<div class="field">
+							<label for="mf-args">Arguments</label>
+							<textarea class="input mono" id="mf-args" name="args" rows="3" placeholder="-y&#10;kubernetes-mcp-server@latest">{ f.Args }</textarea>
+							<span class="help">One per line.</span>
+						</div>
+						<div class="field">
+							<label for="mf-env">Environment</label>
+							<textarea class="input mono" id="mf-env" name="env" rows="3" placeholder="GRAFANA_URL=http://localhost:3000">{ f.Env }</textarea>
+							<span class="help">One <span class="mono">NAME=value</span> per line; <span class="mono">env:VAR</span> and <span class="mono">keychain:ENTRY</span> work.</span>
+						</div>
+						<div class="field span-2">
+							<label for="mf-dir">Working directory</label>
+							<input class="input mono" id="mf-dir" name="dir" value={ f.Dir } placeholder="(hangar's)"/>
+						</div>
+					}
+					<div class="field span-2">
+						<span class="label">Used by</span>
+						<div class="choices">
+							<label class="choice">
+								<input type="checkbox" name="targets" value="*" checked?={ hasString(f.Targets, "*") }/>
+								<span>everything</span>
+							</label>
+							for _, t := range f.AllTargets {
+								<label class="choice">
+									<input type="checkbox" name="targets" value={ t } checked?={ hasString(f.Targets, t) }/>
+									<span class="mono">{ t }</span>
+								</label>
+							}
+						</div>
+						<span class="help">None checked: every lab, and no attached cluster.</span>
+					</div>
+					<div class="field">
+						<label for="mf-allow">Allow tools</label>
+						<input class="input mono" id="mf-allow" name="allow" value={ f.Allow } placeholder="all"/>
+					</div>
+					<div class="field">
+						<label for="mf-deny">Deny tools</label>
+						<input class="input mono" id="mf-deny" name="deny" value={ f.Deny } placeholder="delete_*, *_write"/>
+					</div>
+					<div class="field">
+						<label for="mf-ro">Read-only tools</label>
+						<input class="input mono" id="mf-ro" name="readOnly" value={ f.ReadOnly } placeholder="get_*, list_*, search_*"/>
+						<span class="help">Run without approval, besides those the server marks read-only.</span>
+					</div>
+					<div class="field">
+						<label for="mf-timeout">Timeout</label>
+						<input class="input mono" id="mf-timeout" name="timeout" value={ f.Timeout } placeholder="30s"/>
+					</div>
+					if f.Transport != "http" {
+						<label class="switch span-2">
+							<input type="checkbox" name="local" value="true" checked?={ f.Local }/>
+							<span class="track"></span>
+							Keeps data on this machine (may be used with local-only clusters)
+						</label>
+					}
+					<label class="switch span-2">
+						<input type="checkbox" name="disabled" value="true" checked?={ f.Disabled }/>
+						<span class="track"></span>
+						Disable: keep the settings, but don't connect or offer its tools
+					</label>
+				</div>
+				@Alert("info", "Patterns", "Allow, deny and read-only take comma-separated patterns on the server's tool names, such as get_* or *_issue.")
+			</div>
+			<div class="modal-foot">
+				<button class="btn" type="button" data-close>Cancel</button>
+				<button class="btn btn-primary" type="submit">
+					@Icon("save")
+					Save
+				</button>
+			</div>
+		</form>
+	</dialog>
+}
+
+func hasString(list []string, s string) bool {
+	for _, x := range list {
+		if x == s {
+			return true
+		}
+	}
+	return false
+}
+
+// MCPSecretModal stores a server credential in the keychain.
+templ MCPSecretModal(f MCPSecretForm) {
+	@Modal("Secret for "+f.Server, "key-round", false) {
+		<form hx-post={ "/mcp/servers/" + f.Server + "/login" } hx-swap="none" autocomplete="off">
+			<div class="modal-body stack">
+				<input type="hidden" name="kind" value={ f.Kind }/>
+				<div class="field">
+					if f.HTTP {
+						<label for="ms-key" class="req">Header</label>
+						<input class="input mono" id="ms-key" name="key" value={ or(f.Key, "Authorization") } required/>
+					} else {
+						<label for="ms-key" class="req">Environment variable</label>
+						<input class="input mono" id="ms-key" name="key" value={ f.Key } required placeholder="GITHUB_PERSONAL_ACCESS_TOKEN"/>
+					}
+				</div>
+				<div class="field">
+					<label for="ms-secret" class="req">Value</label>
+					<input class="input mono" id="ms-secret" name="secret" type="password" required autocomplete="off" spellcheck="false" autofocus placeholder={ secretHint(f.HTTP) }/>
+				</div>
+				@Alert("info", "Stored in the OS keychain", "The configuration keeps only a keychain: reference. The value is never shown again.")
+			</div>
+			<div class="modal-foot">
+				<button class="btn" type="button" data-close>Cancel</button>
+				<button class="btn btn-primary" type="submit">
+					@Icon("lock")
+					Store
+				</button>
+			</div>
+		</form>
+	}
+}
+
+func secretHint(http bool) string {
+	if http {
+		return "Bearer …"
+	}
+	return "the token"
+}
+
+// MCPToolsDrawer lists an external server's tools.
+templ MCPToolsDrawer(v MCPToolsView) {
+	@Drawer("Tools of "+v.Server, "wrench") {
+		if v.Error != "" {
+			@FormError(v.Error, v.Hints)
+		} else if len(v.Tools) == 0 {
+			<p class="muted">The server offers no tools.</p>
+		} else {
+			<ul class="list">
+				for _, t := range v.Tools {
+					<li class="stack tight">
+						<div class="row tight">
+							<span class="mono primary">{ t.AgentName }</span>
+							if !t.Allowed {
+								<span class="badge">blocked</span>
+							} else if t.ReadOnly {
+								<span class="badge ok">read-only</span>
+							} else {
+								<span class="badge ai">needs approval</span>
+							}
+							if t.Destructive && t.Allowed && !t.ReadOnly {
+								<span class="badge bad">destructive</span>
+							}
+						</div>
+						if t.Title != "" {
+							<div class="small">{ t.Title }</div>
+						}
+						if t.Description != "" {
+							<div class="small muted">{ t.Description }</div>
+						}
+					</li>
+				}
+			</ul>
+		}
+	}
+}

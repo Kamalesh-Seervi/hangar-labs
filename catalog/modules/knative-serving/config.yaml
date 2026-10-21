@@ -1,0 +1,64 @@
+# Knative tuned for a lab. These ConfigMaps replace the defaults in
+# serving-core.yaml (applied just before, by the same field manager).
+#
+# - Kourier is the ingress; the lab gateway sends every otherwise unrouted
+#   host to it, so services answer at https://<service>-<namespace>.<domain>,
+#   a name the lab's wildcard certificate covers.
+# - Images in the lab's local registry (localhost:5001) are not resolved to
+#   digests: the Knative controller runs in the cluster and cannot reach it.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: config-network
+  namespace: knative-serving
+  labels:
+    app.kubernetes.io/name: knative-serving
+    app.kubernetes.io/component: networking
+data:
+  ingress-class: kourier.ingress.networking.knative.dev
+  domain-template: '{{ "{{.Name}}-{{.Namespace}}.{{.Domain}}" }}'
+  default-external-scheme: https
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: config-domain
+  namespace: knative-serving
+  labels:
+    app.kubernetes.io/name: knative-serving
+    app.kubernetes.io/component: controller
+data:
+  {{ .Domain }}: ""
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: config-deployment
+  namespace: knative-serving
+  labels:
+    app.kubernetes.io/name: knative-serving
+    app.kubernetes.io/component: controller
+data:
+  # Must match serving-core.yaml of the pinned release (checked by the
+  # catalog tests).
+  queue-sidecar-image: gcr.io/knative-releases/knative.dev/serving/cmd/queue@sha256:a3cc71ce80dbc6df8781f15eac2cf3531a4c9815271799afd8776bef9e6aeaf2
+  registries-skipping-tag-resolving: kind.local,ko.local,dev.local,localhost:5001
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: hangar-knative
+  namespace: kourier-system
+  labels:
+    app.kubernetes.io/managed-by: hangar
+    hangar.dev/module: knative-serving
+spec:
+  parentRefs:
+    - name: hangar
+      namespace: hangar-system
+  # Hosts of other lab endpoints have exact routes, which take precedence.
+  hostnames: ["*.{{ .Domain }}"]
+  rules:
+    - backendRefs:
+        - name: kourier
+          port: 80

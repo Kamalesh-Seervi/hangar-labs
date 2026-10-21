@@ -1,0 +1,25 @@
+# Install a Helm chart through Crossplane's Helm provider: the GitOps-friendly
+# way to manage releases as Kubernetes resources, as Config Connector or the
+# Terraform helm provider would.
+#
+#   kubectl -n team-a apply -f helm-release.yaml
+#   kubectl -n team-a get releases.helm.m.crossplane.io
+#   helm -n team-a list
+apiVersion: helm.m.crossplane.io/v1beta1
+kind: Release
+metadata:
+  name: podinfo
+spec:
+  providerConfigRef:
+    kind: ClusterProviderConfig
+    name: default
+  forProvider:
+    chart:
+      name: podinfo
+      repository: https://stefanprodan.github.io/podinfo
+      version: 6.15.0
+    namespace: team-a
+    values:
+      replicaCount: 1
+      ui:
+        message: Installed by Crossplane

@@ -1,0 +1,47 @@
+apiVersion: hangar/v1alpha1
+kind: Module
+metadata:
+  name: kube-prometheus-stack
+  title: Prometheus, Alertmanager & Grafana
+  description: Prometheus Operator with Prometheus, Alertmanager, Grafana, kube-state-metrics and node-exporter, pre-tuned for a laptop. Grafana is wired to Loki and Tempo when present.
+  category: observability
+  equivalents: {openshift: OpenShift Monitoring, gcp: Google Cloud Managed Service for Prometheus}
+  docs: https://github.com/prometheus-community/helm-charts/tree/main/charts/kube-prometheus-stack
+spec:
+  namespace: monitoring
+  dependsOn: [gateway]
+  resources: {cpu: 300m, memory: 1280Mi}
+  helm:
+    repo: https://prometheus-community.github.io/helm-charts
+    chart: kube-prometheus-stack
+    version: 92.8.0
+    releaseName: kps
+    values: values.yaml
+  manifests:
+    - file: grafana-admin.yaml
+      phase: pre
+  health:
+    timeout: 15m
+  endpoints:
+    - name: grafana
+      title: Grafana
+      host: grafana
+      service: grafana
+      port: 80
+      when: grafana.enabled
+      credentials:
+        secret: grafana-admin
+        usernameKey: admin-user
+        passwordKey: admin-password
+    - name: prometheus
+      title: Prometheus
+      host: prometheus
+      service: kps-prometheus
+      port: 9090
+      when: prometheus.enabled
+    - name: alertmanager
+      title: Alertmanager
+      host: alertmanager
+      service: kps-alertmanager
+      port: 9093
+      when: alertmanager.enabled

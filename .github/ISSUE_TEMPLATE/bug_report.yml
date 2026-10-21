@@ -1,0 +1,32 @@
+name: Bug report
+description: Something in hangar does not work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: The command you ran, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Output with -v
+      description: Re-run the failing command with `-v` and paste the output. Remove anything private.
+      render: shell
+  - type: textarea
+    id: doctor
+    attributes:
+      label: hangar doctor
+      description: Output of `hangar doctor`.
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: hangar version
+      placeholder: hangar version --short
+    validations:
+      required: true

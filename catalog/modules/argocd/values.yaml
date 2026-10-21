@@ -1,0 +1,34 @@
+global:
+  domain: {{ host "argocd" }}
+  # The chart's NetworkPolicies (on by default) leave the
+  # application controller and Redis without any egress on kind's kindnet, so
+  # Argo CD never syncs. A single-user lab gains nothing from them.
+  networkPolicy:
+    create: false
+configs:
+  params:
+    # TLS terminates at the lab gateway.
+    server.insecure: true
+  cm:
+    url: {{ url "argocd" }}
+    exec.enabled: false
+    timeout.reconciliation: 60s
+dex:
+  enabled: false
+notifications:
+  enabled: false
+server:
+  resources:
+    requests: {cpu: 25m, memory: 96Mi}
+controller:
+  resources:
+    requests: {cpu: 100m, memory: 256Mi}
+repoServer:
+  resources:
+    requests: {cpu: 50m, memory: 128Mi}
+applicationSet:
+  resources:
+    requests: {cpu: 10m, memory: 64Mi}
+redis:
+  resources:
+    requests: {cpu: 10m, memory: 32Mi}

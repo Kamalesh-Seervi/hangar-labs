@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: grafana-admin
+  namespace: {{ .Namespace }}
+  labels:
+    app.kubernetes.io/managed-by: hangar
+type: Opaque
+stringData:
+  admin-user: admin
+  admin-password: {{ password "grafana-admin" | quote }}

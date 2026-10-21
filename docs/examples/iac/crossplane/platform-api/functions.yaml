@@ -1,0 +1,27 @@
+# A self-service platform API with Crossplane: teams create an AppEnvironment
+# in their namespace, and the platform turns it into a ResourceQuota, a
+# LimitRange and a settings ConfigMap. This is the pattern platform teams use
+# to offer "golden paths" as Kubernetes APIs.
+#
+#   kubectl apply -f functions.yaml           # wait until both are HEALTHY
+#   kubectl get functions.pkg.crossplane.io
+#   kubectl apply -f definition.yaml -f composition.yaml
+#   kubectl create namespace team-b
+#   kubectl -n team-b apply -f environment.yaml
+#   kubectl -n team-b get appenvironments,resourcequota,limitrange
+#
+# Composition functions are plugins that render composed resources; these two
+# come from the Crossplane community registry.
+apiVersion: pkg.crossplane.io/v1
+kind: Function
+metadata:
+  name: function-go-templating
+spec:
+  package: xpkg.crossplane.io/crossplane-contrib/function-go-templating:v0.13.1
+---
+apiVersion: pkg.crossplane.io/v1
+kind: Function
+metadata:
+  name: function-auto-ready
+spec:
+  package: xpkg.crossplane.io/crossplane-contrib/function-auto-ready:v0.7.2

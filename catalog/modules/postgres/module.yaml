@@ -1,0 +1,17 @@
+apiVersion: hangar/v1alpha1
+kind: Module
+metadata:
+  name: postgres
+  title: PostgreSQL
+  description: A PostgreSQL 18 cluster (pg) managed by CloudNativePG with an app database. Connect at pg-rw.data.svc:5432; the credentials and a ready-made URI are in the Secret data/pg-app.
+  category: data
+  equivalents: {openshift: Crunchy Postgres for Kubernetes / EDB Postgres (OperatorHub), gcp: Cloud SQL for PostgreSQL}
+  docs: https://cloudnative-pg.io/documentation/current/quickstart/
+spec:
+  namespace: data
+  dependsOn: [cloudnative-pg]
+  resources: {cpu: 100m, memory: 256Mi}
+  manifests:
+    - file: cluster.yaml
+  health:
+    timeout: 10m

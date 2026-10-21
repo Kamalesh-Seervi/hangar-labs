@@ -1,0 +1,48 @@
+# A Grafana dashboard kept as code: Grafana loads every ConfigMap labeled
+# grafana_dashboard=1, in any namespace, within a minute, and updates it when
+# the ConfigMap changes. Keep dashboards in Git next to the app and let Argo
+# CD deliver them.
+#
+#   kubectl -n shop apply -f grafana-dashboard.yaml
+#   open https://grafana.hangar.localhost:8443/d/shop-overview
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: shop-dashboard
+  labels:
+    grafana_dashboard: "1"
+data:
+  shop-overview.json: |
+    {
+      "uid": "shop-overview",
+      "title": "Shop overview",
+      "tags": ["shop", "hangar-example"],
+      "timezone": "browser",
+      "refresh": "30s",
+      "time": {"from": "now-1h", "to": "now"},
+      "panels": [
+        {
+          "type": "timeseries",
+          "title": "Requests per second",
+          "gridPos": {"x": 0, "y": 0, "w": 12, "h": 8},
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "targets": [{"expr": "sum by (status) (rate(http_request_duration_seconds_count{namespace=\"shop\"}[5m]))", "legendFormat": "{{status}}"}]
+        },
+        {
+          "type": "timeseries",
+          "title": "95th percentile latency",
+          "gridPos": {"x": 12, "y": 0, "w": 12, "h": 8},
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"unit": "s"}},
+          "targets": [{"expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{namespace=\"shop\"}[5m])))", "legendFormat": "p95"}]
+        },
+        {
+          "type": "logs",
+          "title": "Logs",
+          "gridPos": {"x": 0, "y": 8, "w": 24, "h": 10},
+          "datasource": {"type": "loki", "uid": "loki"},
+          "targets": [{"expr": "{k8s_namespace_name=\"shop\"}"}]
+        }
+      ],
+      "schemaVersion": 39
+    }

@@ -1,0 +1,34 @@
+apiVersion: hangar/v1alpha1
+kind: Module
+metadata:
+  name: gcp-emulators
+  title: GCP emulators
+  description: Google's Pub/Sub, Firestore and Spanner emulators, fake-gcs-server for Cloud Storage and a BigQuery emulator, so code written for GCP runs without a project. 'hangar gcp env' prints the variables client libraries read. Data lives in memory.
+  category: cloud
+  equivalents: {gcp: Pub/Sub, Firestore, Spanner, Cloud Storage and BigQuery}
+  docs: https://cloud.google.com/sdk/gcloud/reference/beta/emulators
+spec:
+  namespace: gcp-emulators
+  dependsOn: [gateway]
+  resources: {cpu: 250m, memory: 1Gi}
+  manifests:
+    - file: emulators.yaml
+  health:
+    timeout: 10m
+  endpoints:
+    - name: storage
+      title: Cloud Storage API
+      host: storage
+      service: gcs
+      port: 4443
+      path: /storage/v1/b
+    - name: pubsub
+      title: Pub/Sub API
+      host: pubsub
+      service: pubsub
+      port: 8085
+    - name: bigquery
+      title: BigQuery API
+      host: bigquery
+      service: bigquery
+      port: 9050

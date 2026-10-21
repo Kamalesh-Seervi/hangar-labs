@@ -1,0 +1,337 @@
+package views
+
+import "strings"
+
+// Editor is the built-in YAML editor: highlighting, line numbers, live
+// validation, Cmd/Ctrl+S to save, conflict detection and backups.
+templ Editor(e EditorView) {
+	<form class="stack" hx-post={ e.Save } hx-swap="none">
+		<input type="hidden" name="hash" value={ e.Hash } id={ e.ID + "-hash" }/>
+		<div class="panel">
+			<div class="panel-head">
+				<h2>
+					@Icon("file-code")
+					<span class="mono small">{ e.Path }</span>
+				</h2>
+				<div class="row">
+					if e.Plan != "" {
+						<button class="btn" type="button" hx-post={ e.Plan } hx-include="closest form" hx-target="#overlay" hx-swap="innerHTML">
+							@Icon("git-compare")
+							Plan
+						</button>
+					}
+					<button class="btn btn-primary" type="submit" data-editor-save>
+						@Icon("save")
+						Save
+						<kbd>⌘S</kbd>
+					</button>
+				</div>
+			</div>
+			<div class="panel-body tight">
+				<div class="editor" data-editor id={ e.ID }>
+					<div class="gutter" aria-hidden="true"></div>
+					<div class="area">
+						<pre aria-hidden="true"><code></code></pre>
+						<textarea
+							name="content"
+							spellcheck="false"
+							autocomplete="off"
+							autocapitalize="off"
+							aria-label={ "Contents of " + e.Path }
+							hx-post={ e.Validate }
+							hx-trigger="input changed delay:450ms, load"
+							hx-target={ "#" + e.ID + "-status" }
+							hx-swap="innerHTML"
+						>{ e.Content }</textarea>
+					</div>
+				</div>
+				<div id={ e.ID + "-status" } class="editor-status" data-editor-status={ "#" + e.ID } aria-live="polite">
+					<span class="spinner"></span> Checking…
+				</div>
+			</div>
+			<div class="panel-foot">
+				<span>
+					if e.Note != "" {
+						{ e.Note }
+					} else {
+						Saving validates the file, keeps your comments, and backs up the previous version.
+					}
+				</span>
+				<span class="row tight">
+					<kbd>Tab</kbd> indents · <kbd>⇧Tab</kbd> outdents
+				</span>
+			</div>
+		</div>
+		if len(e.Backups) > 0 {
+			<div class="panel flush">
+				<div class="panel-head">
+					<h2>
+						@Icon("clock-arrow-up")
+						Backups
+					</h2>
+					<span class="sub">{ plural(len(e.Backups), "saved version", "saved versions") }</span>
+				</div>
+				<ul class="list">
+					for i, b := range e.Backups {
+						if i < 8 {
+							<li>
+								<span class="item-icon">
+									@Icon("file-text", "sm")
+								</span>
+								<div class="grow">
+									<div class="primary mono small">{ b.Name }</div>
+									<div class="secondary">
+										@TimeAgo(b.Saved)
+										· { Bytes(b.Size) }
+									</div>
+								</div>
+								<button class="btn btn-sm" type="button" hx-get={ e.BackupURL + b.Name } hx-target="#overlay" hx-swap="innerHTML">
+									@Icon("eye")
+									View
+								</button>
+								<button class="btn btn-sm" type="button" hx-post={ e.RestoreURL } hx-swap="none" hx-vals={ jsonVals("backup", b.Name) } hx-confirm={ "Restore " + b.Name + "? The current file is backed up first." } data-confirm-label="Restore">
+									@Icon("undo-2")
+									Restore
+								</button>
+							</li>
+						}
+					}
+				</ul>
+			</div>
+		}
+	</form>
+}
+
+// Validation is the editor status after a check. data-error-lines lets
+// app.js mark lines in the gutter.
+templ Validation(v ValidationView) {
+	<div class="grow" data-error-lines={ errorLines(v.Errors) }>
+		if v.OK {
+			<div class="row">
+				<span class="badge ok">
+					@Icon("circle-check", "xs")
+					valid
+				</span>
+				<span class="muted">{ v.Summary }</span>
+			</div>
+		} else {
+			<div class="row">
+				<span class="badge bad">
+					@Icon("circle-x", "xs")
+					{ plural(max(len(v.Errors), 1), "problem", "problems") }
+				</span>
+				<span class="muted">{ v.Message }</span>
+			</div>
+			<ul class="editor-errors">
+				for _, e := range v.Errors {
+					<li>
+						if e.Line > 0 {
+							<span class="at">line { itoa(e.Line) }</span>
+						}
+						<span>{ e.Message }</span>
+					</li>
+				}
+			</ul>
+		}
+	</div>
+}
+
+func errorLines(errs []ValidationError) string {
+	var parts []string
+	for _, e := range errs {
+		if e.Line > 0 {
+			parts = append(parts, itoa(e.Line))
+		}
+	}
+	return strings.Join(parts, ",")
+}
+
+// FileDrawer shows a read-only file (a backup) with highlighting.
+templ FileDrawer(title, content string) {
+	@Drawer(title, "file-text") {
+		@Code("drawer-file", content, true)
+		<div class="row mt-s">
+			@CopyButton("drawer-file", "Copy")
+		</div>
+	}
+}
+
+// WizardPage creates a lab: profiles, nodes, networking and the directory
+// of its blueprint, with a live estimate and YAML preview.
+templ WizardPage(p Page, w WizardView) {
+	@Layout(p) {
+		@PageHead(Head{Eyebrow: "Labs", Icon: "rocket", Title: "New lab", Sub: "Pick what to run. The estimate on the right updates as you choose; hangar refuses labs that do not fit the container engine."})
+		<form class="grid main-side" hx-post="/labs/new" hx-swap="none" id="wizard">
+			<div class="stack">
+				if w.Error != "" {
+					@FormError(w.Error, w.Hints)
+				}
+				<div class="panel">
+					<div class="panel-head"><h2>
+	@Icon("tag")
+	Identity
+</h2></div>
+					<div class="panel-body form-grid">
+						<div class="field">
+							<label for="name" class="req">Lab name</label>
+							<input class="input mono" id="name" name="name" value={ w.Name } required pattern="[a-z0-9]([a-z0-9-]*[a-z0-9])?" maxlength="40" autocomplete="off"
+								hx-post="/labs/new/preview" hx-trigger="input changed delay:300ms" hx-target="#wizard-preview" hx-swap="innerHTML" hx-include="#wizard"/>
+							<span class="help">Lowercase letters, digits and dashes. Names the cluster (hangar-NAME).</span>
+						</div>
+						<div class="field">
+							<label for="dir">Directory</label>
+							<input class="input mono" id="dir" name="dir" value={ w.Dir } placeholder="~/hangar-labs/NAME" autocomplete="off"/>
+							<span class="help">Where hangar.yaml is written. Commit it to Git to share the lab.</span>
+						</div>
+						<div class="field span-2">
+							<label for="description">Description</label>
+							<input class="input" id="description" name="description" value={ w.Description } placeholder="What this lab is for"/>
+						</div>
+					</div>
+				</div>
+				<div class="panel">
+					<div class="panel-head">
+						<h2>
+							@Icon("layers")
+							Profiles
+						</h2>
+						<span class="sub">The base platform (gateway, TLS, metrics) is always installed.</span>
+					</div>
+					<div class="panel-body">
+						<div class="choices" hx-post="/labs/new/preview" hx-trigger="change" hx-target="#wizard-preview" hx-swap="innerHTML" hx-include="#wizard">
+							for _, pr := range w.Profiles {
+								<label class="choice">
+									<input type="checkbox" name="profiles" value={ pr.Name } checked?={ pr.Selected || pr.Base } disabled?={ pr.Base }/>
+									<span class="title">
+										{ pr.Title }
+										if pr.Base {
+											<span class="badge outline">always</span>
+										}
+									</span>
+									<span class="desc">{ pr.Description }</span>
+									<span class="desc mono">{ strings.Join(pr.Modules, " · ") }</span>
+								</label>
+							}
+						</div>
+					</div>
+				</div>
+				<div class="panel">
+					<div class="panel-head"><h2>
+	@Icon("server")
+	Cluster
+</h2></div>
+					<div class="panel-body form-grid" hx-post="/labs/new/preview" hx-trigger="change" hx-target="#wizard-preview" hx-swap="innerHTML" hx-include="#wizard">
+						<div class="field">
+							<label for="provider">Provider</label>
+							<select class="input" id="provider" name="provider">
+								<option value="kind" selected?={ w.Provider == "kind" || w.Provider == "" }>kind: Kubernetes in Docker/Podman</option>
+								<option value="crc" selected?={ w.Provider == "crc" }>crc: OpenShift Local (coming soon)</option>
+							</select>
+						</div>
+						<div class="field">
+							<label for="workers">Worker nodes</label>
+							<input class="input" id="workers" name="workers" type="number" min="0" max="10" value={ itoa(w.Workers) }/>
+							<span class="help">0 runs workloads on the control plane.</span>
+						</div>
+						<div class="field">
+							<label for="controlPlanes">Control planes</label>
+							<select class="input" id="controlPlanes" name="controlPlanes">
+								<option value="1" selected?={ w.ControlPlanes != 3 }>1</option>
+								<option value="3" selected?={ w.ControlPlanes == 3 }>3 (highly available)</option>
+							</select>
+						</div>
+						<div class="field">
+							<label for="domain">Domain</label>
+							<input class="input mono" id="domain" name="domain" value={ w.Domain } placeholder="hangar.localhost"/>
+							<span class="help">Endpoints are published as https://NAME.domain.</span>
+						</div>
+						<div class="field">
+							<label for="httpsPort">HTTPS port</label>
+							<input class="input" id="httpsPort" name="httpsPort" type="number" min="0" max="65535" value={ itoa(w.HTTPSPort) }/>
+							<span class="help">0 picks 443, else 8443 or the next free port.</span>
+						</div>
+						<div class="field">
+							<label for="httpPort">HTTP port</label>
+							<input class="input" id="httpPort" name="httpPort" type="number" min="0" max="65535" value={ itoa(w.HTTPPort) }/>
+						</div>
+					</div>
+				</div>
+				<div class="panel">
+					<div class="panel-head">
+						<h2>
+							@Icon("package")
+							Modules
+						</h2>
+						<span class="sub">Fine-tune what the profiles bring in. Values and versions can be edited in the blueprint later.</span>
+					</div>
+					<div class="panel-body">
+						<div class="choices" hx-post="/labs/new/preview" hx-trigger="change" hx-target="#wizard-preview" hx-swap="innerHTML" hx-include="#wizard">
+							for _, m := range w.Modules {
+								<label class="choice">
+									<input type="checkbox" name="modules" value={ m.Name } checked?={ m.State == "added" }/>
+									<span class="title">{ m.Title }</span>
+									<span class="desc">{ m.Category } · add explicitly</span>
+								</label>
+							}
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="stack">
+				<div class="panel glow hud" id="wizard-preview" hx-post="/labs/new/preview" hx-trigger="load" hx-swap="innerHTML" hx-include="#wizard">
+					<div class="panel-body"><span class="spinner"></span> Estimating…</div>
+				</div>
+			</div>
+		</form>
+	}
+}
+
+// WizardPreviewPanel is the live estimate and blueprint preview.
+templ WizardPreviewPanel(v WizardPreview) {
+	<div class="panel-head">
+		<h2>
+			@Icon("radar")
+			Flight plan
+		</h2>
+		if v.Error == "" {
+			if v.Fits {
+				<span class="badge ok">fits</span>
+			} else {
+				<span class="badge bad">too big</span>
+			}
+		}
+	</div>
+	<div class="panel-body stack">
+		if v.Error != "" {
+			@FormError(v.Error, v.Hints)
+		} else {
+			<div class="row loose">
+				@Gauge(frac(v.MemoryBytes, v.Capacity), v.Memory, "memory", 104)
+				<div class="stack tight">
+					<div><span class="muted small">Modules</span><div class="mono">{ itoa(len(v.Modules)) }</div></div>
+					<div><span class="muted small">CPU requests</span><div class="mono">{ v.CPU }</div></div>
+					if v.Capacity > 0 {
+						<div><span class="muted small">Engine memory</span><div class="mono">{ Bytes(v.Capacity) }</div></div>
+					}
+				</div>
+			</div>
+			if !v.Fits {
+				@Alert("bad", "Not enough memory", "Give the container engine more memory, or drop profiles or modules.")
+			}
+			<div class="profiles row tight">
+				for _, m := range v.Modules {
+					<span class="tag">{ m }</span>
+				}
+			</div>
+			<div>
+				<h4 class="mb-s">hangar.yaml</h4>
+				@Code("wizard-yaml", v.YAML, true)
+			</div>
+			<button class="btn btn-primary btn-lg" type="submit" form="wizard" disabled?={ !v.Fits }>
+				@Icon("rocket")
+				Create lab
+			</button>
+			<p class="small muted">Writes the blueprint, then builds the lab as a background job you can follow live.</p>
+		}
+	</div>
+}

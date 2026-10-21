@@ -1,0 +1,61 @@
+# A canary release with Argo Rollouts. Each new revision first gets a
+# quarter of the pods and waits for you to promote it:
+#
+#   kubectl -n shop apply -f rollout-canary.yaml
+#   kubectl -n shop patch rollout checkout --type json \
+#     -p '[{"op": "replace", "path": "/spec/template/spec/containers/0/env/0/value", "value": "v2"}]'
+#   kubectl argo rollouts -n shop get rollout checkout --watch    # or https://rollouts.hangar.localhost:8443
+#   kubectl argo rollouts -n shop promote checkout                # continue
+#   kubectl argo rollouts -n shop abort checkout                  # or roll back
+#
+# The canary is split by pod count; with a traffic router the same steps
+# would shift traffic by weight instead.
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: checkout
+spec:
+  replicas: 4
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: checkout
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: checkout
+    spec:
+      containers:
+        - name: checkout
+          image: ghcr.io/stefanprodan/podinfo:6.15.0
+          ports:
+            - name: http
+              containerPort: 9898
+          env:
+            - name: PODINFO_UI_MESSAGE
+              value: v1
+          readinessProbe:
+            httpGet: {path: /readyz, port: http}
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 128Mi}
+  strategy:
+    canary:
+      steps:
+        - setWeight: 25
+        - pause: {}
+        - setWeight: 50
+        - pause: {duration: 30s}
+        - setWeight: 100
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: checkout
+spec:
+  selector:
+    app.kubernetes.io/name: checkout
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

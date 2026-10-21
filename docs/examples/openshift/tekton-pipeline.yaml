@@ -1,0 +1,70 @@
+# A Tekton pipeline, the engine of OpenShift Pipelines: clone a repository
+# from the lab's Gitea and check that its manifests parse. Tasks share the
+# source through a workspace backed by a temporary volume. Under the
+# restricted-v2 SCC the steps run with an arbitrary UID, as they would on
+# OpenShift, which is why HOME points at a writable directory.
+#
+#   kubectl -n shop-ocp apply -f tekton-pipeline.yaml
+#   kubectl -n shop-ocp create -f tekton-pipelinerun.yaml
+#   kubectl -n shop-ocp get pipelineruns            # or https://tekton.hangar.localhost:8443
+apiVersion: tekton.dev/v1
+kind: Pipeline
+metadata:
+  name: verify-manifests
+spec:
+  params:
+    - name: repo-url
+      type: string
+      default: http://gitea-http.gitea.svc:3000/hangar/shop.git
+    - name: revision
+      type: string
+      default: main
+  workspaces:
+    - name: source
+  results:
+    - name: commit
+      value: $(tasks.clone.results.commit)
+  tasks:
+    - name: clone
+      params:
+        - {name: url, value: $(params.repo-url)}
+        - {name: revision, value: $(params.revision)}
+      workspaces:
+        - {name: source, workspace: source}
+      taskSpec:
+        params:
+          - {name: url, type: string}
+          - {name: revision, type: string}
+        workspaces:
+          - name: source
+        results:
+          - name: commit
+        steps:
+          - name: clone
+            image: docker.io/alpine/git:v2.54.0
+            env:
+              - {name: HOME, value: /tekton/home}
+            script: |
+              #!/bin/sh
+              set -eu
+              rm -rf "$(workspaces.source.path)/repo"
+              git clone --depth 1 --branch "$(params.revision)" "$(params.url)" "$(workspaces.source.path)/repo"
+              git -C "$(workspaces.source.path)/repo" rev-parse HEAD | tr -d '\n' > "$(results.commit.path)"
+    - name: validate
+      runAfter: [clone]
+      workspaces:
+        - {name: source, workspace: source}
+      taskSpec:
+        workspaces:
+          - name: source
+        steps:
+          - name: parse
+            image: docker.io/mikefarah/yq:4.54.1
+            workingDir: $(workspaces.source.path)/repo
+            script: |
+              #!/bin/sh
+              set -eu
+              for f in *.yaml; do
+                yq eval 'true' "$f" > /dev/null
+                echo "ok  $f  ($(yq eval '.kind' "$f"))"
+              done

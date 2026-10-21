@@ -1,0 +1,17 @@
+apiVersion: hangar/v1alpha1
+kind: Module
+metadata:
+  name: tempo
+  title: Tempo
+  description: Distributed tracing backend (monolithic mode). Receives OTLP traces from the OpenTelemetry Collector.
+  category: observability
+  equivalents: {openshift: OpenShift distributed tracing (Tempo), gcp: Cloud Trace}
+  docs: https://grafana.com/docs/tempo/latest/
+spec:
+  namespace: tempo
+  resources: {cpu: 50m, memory: 192Mi}
+  helm:
+    repo: https://grafana.github.io/helm-charts
+    chart: tempo
+    version: 1.24.4
+    values: values.yaml

@@ -1,0 +1,102 @@
+fullnameOverride: kps
+crds:
+  enabled: true
+
+# kind runs these control-plane components bound to localhost, so they cannot
+# be scraped; disabling them avoids permanently firing "target down" alerts.
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false
+defaultRules:
+  rules:
+    etcd: false
+    kubeControllerManager: false
+    kubeSchedulerAlerting: false
+    kubeSchedulerRecording: false
+    kubeProxy: false
+
+prometheus:
+  prometheusSpec:
+    retention: 2d
+    retentionSize: 3GB
+    scrapeInterval: 30s
+    # Scrape every ServiceMonitor/PodMonitor/rule in the cluster, not only this release's.
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    probeSelectorNilUsesHelmValues: false
+    # The OpenTelemetry Collector pushes OTLP metrics via remote write.
+    enableRemoteWriteReceiver: true
+    resources:
+      requests: {cpu: 100m, memory: 512Mi}
+
+alertmanager:
+  alertmanagerSpec:
+    resources:
+      requests: {cpu: 10m, memory: 32Mi}
+
+prometheusOperator:
+  resources:
+    requests: {cpu: 20m, memory: 64Mi}
+
+kube-state-metrics:
+  resources:
+    requests: {cpu: 10m, memory: 64Mi}
+
+prometheus-node-exporter:
+  resources:
+    requests: {cpu: 10m, memory: 32Mi}
+
+grafana:
+  fullnameOverride: grafana
+  admin:
+    existingSecret: grafana-admin
+    userKey: admin-user
+    passwordKey: admin-password
+  grafana.ini:
+    server:
+      root_url: {{ url "grafana" }}
+    analytics:
+      check_for_updates: false
+      reporting_enabled: false
+  sidecar:
+    dashboards:
+      enabled: true
+      searchNamespace: ALL
+    datasources:
+      enabled: true
+  resources:
+    requests: {cpu: 50m, memory: 128Mi}
+{{- if or (has "loki") (has "tempo") }}
+  additionalDataSources:
+{{- if has "loki" }}
+    - name: Loki
+      uid: loki
+      type: loki
+      access: proxy
+      url: http://loki.loki.svc:3100
+{{- end }}
+{{- if has "tempo" }}
+    - name: Tempo
+      uid: tempo
+      type: tempo
+      access: proxy
+      url: http://tempo.tempo.svc:3200
+      jsonData:
+        serviceMap:
+          datasourceUid: prometheus
+        nodeGraph:
+          enabled: true
+{{- if has "loki" }}
+        tracesToLogsV2:
+          datasourceUid: loki
+          spanStartTimeShift: -5m
+          spanEndTimeShift: 5m
+{{- end }}
+{{- end }}
+{{- end }}

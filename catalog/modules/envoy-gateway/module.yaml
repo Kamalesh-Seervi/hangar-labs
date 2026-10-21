@@ -1,0 +1,16 @@
+apiVersion: hangar/v1alpha1
+kind: Module
+metadata:
+  name: envoy-gateway
+  title: Envoy Gateway
+  description: Kubernetes Gateway API implementation built on Envoy. Includes the Gateway API CRDs; ingress-nginx is archived, Gateway API is the successor.
+  category: networking
+  equivalents: {openshift: OpenShift Routes / Gateway API, gcp: GKE Gateway controller}
+  docs: https://gateway.envoyproxy.io/docs/
+spec:
+  namespace: envoy-gateway-system
+  resources: {cpu: 50m, memory: 128Mi}
+  helm:
+    chart: oci://docker.io/envoyproxy/gateway-helm
+    version: v1.9.2
+    values: values.yaml

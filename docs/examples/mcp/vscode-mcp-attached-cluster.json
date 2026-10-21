@@ -1,0 +1,13 @@
+{
+  "servers": {
+    "hangar-prod": {
+      "type": "stdio",
+      "command": "/opt/homebrew/bin/hangar",
+      "args": [
+        "mcp",
+        "--target",
+        "prod"
+      ]
+    }
+  }
+}

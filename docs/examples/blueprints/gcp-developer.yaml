@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Kamalesh-Seervi/hangar/main/schema/v1alpha1/lab.json
+#
+# For GCP developers: Cloud Run on Knative, emulators for Pub/Sub, Firestore,
+# Spanner, Cloud Storage and BigQuery, PostgreSQL (Cloud SQL) and Valkey
+# (Memorystore), and Crossplane plus OpenTofu/Terraform for infrastructure as
+# code. The modules request 3 GiB; with the nodes, plan for about 5 GiB.
+apiVersion: hangar/v1alpha1
+kind: Lab
+metadata:
+  name: gcp
+  description: Cloud Run, emulators, databases and IaC
+spec:
+  nodes: {controlPlanes: 1, workers: 1}
+  profiles: [gcp, data, iac]

@@ -1,0 +1,404 @@
+package views
+
+templ head(p Page) {
+	<meta charset="utf-8"/>
+	<meta name="viewport" content="width=device-width, initial-scale=1"/>
+	<meta name="color-scheme" content="dark light"/>
+	<meta name="htmx-config" content={ htmxConfig }/>
+	<title>{ p.Title } · hangar</title>
+	<link rel="icon" type="image/svg+xml" href={ p.Asset("favicon.svg") }/>
+	<link rel="preload" href={ p.Asset("fonts/inter-latin.woff2") } as="font" type="font/woff2" crossorigin/>
+	<link rel="preload" href={ p.Asset("fonts/jetbrains-mono-latin.woff2") } as="font" type="font/woff2" crossorigin/>
+	<script src={ p.Asset("js/theme.js") }></script>
+	<link rel="stylesheet" href={ p.Asset("css/tokens.css") }/>
+	<link rel="stylesheet" href={ p.Asset("css/base.css") }/>
+	<link rel="stylesheet" href={ p.Asset("css/layout.css") }/>
+	<link rel="stylesheet" href={ p.Asset("css/components.css") }/>
+	<link rel="stylesheet" href={ p.Asset("css/data.css") }/>
+	<link rel="stylesheet" href={ p.Asset("css/pages.css") }/>
+	<script src={ p.Asset("htmx.min.js") } defer></script>
+	<script src={ p.Asset("htmx-ext-sse.js") } defer></script>
+	<script src={ p.Asset("js/app.js") } defer></script>
+}
+
+// Layout is the app shell around every signed-in page.
+templ Layout(p Page) {
+	<!DOCTYPE html>
+	<html lang="en" data-theme="dark">
+		<head>
+			@head(p)
+		</head>
+		<body data-live>
+			<a class="skip-link" href="#content">Skip to content</a>
+			<div class="app">
+				@sidebar(p)
+				<div class="scrim"></div>
+				<div class="main">
+					@topbar(p)
+					<div id="banners">
+						for _, b := range p.Banners {
+							<div class={ "banner " + b.Level }>
+								@Icon("triangle-alert")
+								<strong>{ b.Title }</strong>
+								<span class="grow">{ b.Text }</span>
+							</div>
+						}
+					</div>
+					<main id="content" tabindex="-1" class={ "content", templ.KV("wide", p.Wide) }>
+						if len(p.Crumbs) > 0 {
+							<nav class="crumbs" aria-label="Breadcrumbs">
+								for i, c := range p.Crumbs {
+									if i > 0 {
+										@Icon("chevron-right")
+									}
+									if c.Href != "" {
+										<a href={ templ.URL(c.Href) }>{ c.Label }</a>
+									} else {
+										<span>{ c.Label }</span>
+									}
+								}
+							</nav>
+						}
+						<div id="flash"></div>
+						{ children... }
+					</main>
+				</div>
+			</div>
+			<div id="overlay"></div>
+			<div id="toasts" class="toasts" aria-live="polite"></div>
+			@confirmDialog()
+			@paletteDialog()
+			@shortcutsDialog()
+			for _, name := range scriptIcons {
+				<template id={ "icon-" + name }>
+					@Icon(name)
+				</template>
+			}
+		</body>
+	</html>
+}
+
+templ sidebar(p Page) {
+	<aside class="sidebar" aria-label="Navigation">
+		<div class="sb-brand">
+			<a href="/" class="grow">
+				<img class="logo" src={ p.Asset("favicon.svg") } alt=""/>
+				<span class="name-block">
+					<span class="name">hangar</span>
+					<span class="tag">mission control</span>
+				</span>
+			</a>
+			<button class="btn btn-ghost btn-icon btn-sm collapse" type="button" data-action="toggle-sidebar" aria-label="Collapse the sidebar" data-tip="Collapse">
+				@Icon("panel-left")
+			</button>
+		</div>
+		<nav class="sb-nav" aria-label="Pages">
+			for _, g := range Nav {
+				<div class="sb-group">
+					if g.Title != "" {
+						<div class="sb-group-title">{ g.Title }</div>
+					}
+					for _, it := range g.Items {
+						<a href={ templ.URL(it.Href) } class={ "sb-link", templ.KV("active", p.Active == it.ID) } title={ it.Label } { currentPage(p.Active == it.ID)... }>
+							@Icon(it.Icon)
+							<span class="label">{ it.Label }</span>
+							if it.Count != "" {
+								<span class={ countClass(it.Count, p.Counts) } data-live-count={ it.Count }>{ countText(countFor(p.Counts, it.Count)) }</span>
+							}
+						</a>
+					}
+				</div>
+			}
+		</nav>
+		<div class="sb-foot">
+			<span class={ "lamp", templ.KV("accent live", p.Counts.Jobs > 0), templ.KV("ok", p.Counts.Jobs == 0) } data-live-lamp="jobs"></span>
+			<span class="foot-text grow truncate">
+				if p.Server.Mode == "service" {
+					Background service
+				} else {
+					Dashboard (terminal)
+				}
+			</span>
+			<span class="mono foot-text">{ p.Version }</span>
+		</div>
+	</aside>
+}
+
+templ topbar(p Page) {
+	<header class="topbar">
+		<button class="btn btn-ghost btn-icon mobile-menu" type="button" data-action="toggle-nav" aria-label="Menu">
+			@Icon("menu")
+		</button>
+		@contextSwitcher(p.Ctx, p.Path)
+		<button class="search-trigger" type="button" data-action="palette" aria-label="Search or run a command (⌘K)">
+			@Icon("search")
+			<span class="hint">Search or run a command…</span>
+			<kbd>⌘K</kbd>
+		</button>
+		<div class="spacer"></div>
+		<div class="topbar-meters">
+			<details class="menu">
+				<summary class="meter-btn live" title="Running jobs">
+					@Icon("activity")
+					<span class="num" data-live-count="jobs">{ countText(p.Counts.Jobs) }</span>
+					<span class="sr-only">running jobs</span>
+				</summary>
+				<div class="menu-pop wide">
+					<div class="menu-title">Running jobs</div>
+					<div id="activity-list">
+						<div class="palette-empty">
+							if p.Counts.Jobs == 0 {
+								No running jobs.
+							} else {
+								<span class="spinner"></span>
+							}
+						</div>
+					</div>
+					<div class="menu-sep"></div>
+					<a class="menu-item" href="/jobs">
+						@Icon("list-checks")
+						All jobs
+					</a>
+				</div>
+			</details>
+			<a class={ "meter-btn", templ.KV("bad", p.Counts.Critical > 0) } href="/problems" title="Critical problems">
+				@Icon("siren")
+				<span class="num" data-live-count="critical">{ countText(p.Counts.Critical) }</span>
+				<span class="sr-only">critical problems</span>
+			</a>
+			<a class="meter-btn ai" href="/approvals" title="Pending approvals">
+				@Icon("shield-check")
+				<span class="num" data-live-count="approvals">{ countText(p.Counts.Approvals) }</span>
+				<span class="sr-only">pending approvals</span>
+			</a>
+			<details class="menu">
+				<summary class="meter-btn" title="Appearance and account">
+					@Icon("settings")
+					<span class="sr-only">Appearance and account</span>
+				</summary>
+				<div class="menu-pop">
+					<div class="menu-title">Theme</div>
+					<div class="segmented" role="group" aria-label="Theme">
+						<button type="button" data-theme-set="dark" aria-pressed="false">
+							@Icon("moon", "sm")
+							Dark
+						</button>
+						<button type="button" data-theme-set="light" aria-pressed="false">
+							@Icon("sun", "sm")
+							Light
+						</button>
+						<button type="button" data-theme-set="system" aria-pressed="false">
+							@Icon("monitor", "sm")
+							System
+						</button>
+					</div>
+					<div class="menu-title">Density</div>
+					<div class="segmented" role="group" aria-label="Density">
+						<button type="button" data-density-set="comfortable">Comfortable</button>
+						<button type="button" data-density-set="compact">Compact</button>
+					</div>
+					<div class="menu-sep"></div>
+					<button class="menu-item" type="button" data-open-dialog="#shortcuts-dialog">
+						@Icon("keyboard")
+						Keyboard shortcuts
+						<span class="spacer"></span>
+						<kbd>?</kbd>
+					</button>
+					<a class="menu-item" href="/about">
+						@Icon("info")
+						About hangar
+					</a>
+					<form method="post" action="/logout">
+						<button class="menu-item danger" type="submit">
+							@Icon("log-out")
+							Sign out
+						</button>
+					</form>
+				</div>
+			</details>
+		</div>
+	</header>
+}
+
+templ contextSwitcher(c ContextView, path string) {
+	<details class="menu ctx-switch">
+		<summary class="btn btn-ghost" title="Lab the dashboard works on">
+			if c.Current != "" {
+				<span class={ lampClass(c.Status) }></span>
+				<span class="mono truncate">{ c.Current }</span>
+			} else {
+				@Icon("boxes")
+				<span class="muted">No lab</span>
+			}
+			@Icon("chevrons-up-down", "sm")
+		</summary>
+		<div class="menu-pop left wide">
+			<div class="menu-title">Labs</div>
+			if len(c.Labs) == 0 {
+				<a class="menu-item" href="/labs/new">
+					@Icon("plus")
+					Create a lab
+				</a>
+			}
+			for _, l := range c.Labs {
+				<form method="post" action="/context">
+					<input type="hidden" name="lab" value={ l.Name }/>
+					<input type="hidden" name="next" value={ path }/>
+					<button class={ "menu-item", templ.KV("active", l.Name == c.Current) } type="submit">
+						<span class={ lampClass(l.Status) }></span>
+						<span class="grow mono">{ l.Name }</span>
+						<span class="muted small">{ l.Status }</span>
+					</button>
+				</form>
+			}
+			if len(c.Targets) > 0 {
+				<div class="menu-sep"></div>
+				<div class="menu-title">Attached clusters (read-only)</div>
+				for _, t := range c.Targets {
+					<a class="menu-item" href={ templ.URL("/problems?target=cluster/" + t.Name) }>
+						@Icon("network")
+						<span class="grow mono">{ t.Name }</span>
+						<span class="muted small">{ t.Status }</span>
+					</a>
+				}
+			}
+			<div class="menu-sep"></div>
+			<a class="menu-item" href="/labs">
+				@Icon("boxes")
+				All labs
+			</a>
+		</div>
+	</details>
+}
+
+templ confirmDialog() {
+	<dialog class="modal" id="confirm-dialog" aria-labelledby="confirm-title">
+		<div class="modal-head">
+			@Icon("triangle-alert")
+			<h2 id="confirm-title">Please confirm</h2>
+		</div>
+		<div class="modal-body"><p id="confirm-text"></p></div>
+		<div class="modal-foot">
+			<button class="btn" type="button" data-close>Cancel</button>
+			<button class="btn btn-primary" type="button" id="confirm-ok">Continue</button>
+		</div>
+	</dialog>
+}
+
+templ paletteDialog() {
+	<dialog class="palette" id="palette" aria-label="Command palette">
+		<div class="palette-input">
+			@Icon("search")
+			<input id="palette-q" type="text" role="combobox" aria-label="Search or run a command" aria-controls="palette-results" aria-expanded="true" aria-autocomplete="list" placeholder="Search labs, problems, pages, actions and CLI commands…" autocomplete="off" spellcheck="false"/>
+			<kbd>esc</kbd>
+		</div>
+		<div class="palette-results" id="palette-results" role="listbox" aria-label="Results"></div>
+		<div class="palette-foot">
+			<span><kbd>↑</kbd> <kbd>↓</kbd> to move</span>
+			<span><kbd>↵</kbd> to open</span>
+			<span><kbd>g</kbd> then a key to jump</span>
+		</div>
+	</dialog>
+}
+
+templ shortcutsDialog() {
+	<dialog class="modal" id="shortcuts-dialog" aria-labelledby="shortcuts-title">
+		<div class="modal-head">
+			@Icon("keyboard")
+			<h2 id="shortcuts-title">Keyboard shortcuts</h2>
+			<button class="btn btn-ghost btn-icon btn-sm" type="button" data-close aria-label="Close">
+				@Icon("x")
+			</button>
+		</div>
+		<div class="modal-body">
+			<table class="table kv">
+				<tbody>
+					<tr><td><kbd>⌘</kbd> <kbd>K</kbd></td><td>Command palette: every page, lab, problem, action and CLI command</td></tr>
+					<tr><td><kbd>/</kbd></td><td>Focus the search box of the page</td></tr>
+					<tr><td><kbd>g</kbd> <kbd>o</kbd></td><td>Overview</td></tr>
+					<tr><td><kbd>g</kbd> <kbd>l</kbd></td><td>Labs</td></tr>
+					<tr><td><kbd>g</kbd> <kbd>p</kbd></td><td>Problems</td></tr>
+					<tr><td><kbd>g</kbd> <kbd>a</kbd></td><td>Approvals</td></tr>
+					<tr><td><kbd>g</kbd> <kbd>k</kbd></td><td>Ask AI</td></tr>
+					<tr><td><kbd>g</kbd> <kbd>j</kbd></td><td>Jobs</td></tr>
+					<tr><td><kbd>g</kbd> <kbd>c</kbd></td><td>Console</td></tr>
+					<tr><td><kbd>g</kbd> <kbd>m</kbd></td><td>MCP</td></tr>
+					<tr><td><kbd>g</kbd> <kbd>s</kbd></td><td>AI providers</td></tr>
+					<tr><td><kbd>g</kbd> <kbd>d</kbd></td><td>Doctor</td></tr>
+					<tr><td><kbd>⌘</kbd> <kbd>S</kbd></td><td>Save in an editor</td></tr>
+					<tr><td><kbd>?</kbd></td><td>This help</td></tr>
+				</tbody>
+			</table>
+		</div>
+	</dialog>
+}
+
+// Solo is the layout for pages outside the app shell (sign-in, errors
+// before sign-in).
+templ Solo(p Page) {
+	<!DOCTYPE html>
+	<html lang="en" data-theme="dark">
+		<head>
+			@head(p)
+		</head>
+		<body>
+			<div class="solo">
+				<div class="card">
+					<img class="logo" src={ p.Asset("favicon.svg") } alt=""/>
+					{ children... }
+				</div>
+			</div>
+		</body>
+	</html>
+}
+
+// SignIn redeems a single-use sign-in link with a POST that login.js submits
+// automatically. Link previewers and URL scanners fetch links but neither run
+// scripts nor submit forms, so they cannot use the link up.
+templ SignIn(p Page, code string) {
+	@Solo(p) {
+		<h1>Signing you in…</h1>
+		<form id="sign-in" method="post" action="/login" class="stack mt">
+			<input type="hidden" name="code" value={ code }/>
+			<p class="muted">If nothing happens, continue manually.</p>
+			<button class="btn btn-primary btn-lg" type="submit">Continue to the dashboard</button>
+		</form>
+		<script src={ p.Asset("login.js") } defer></script>
+	}
+}
+
+// SignedOut asks for a new sign-in link.
+templ SignedOut(p Page, message string) {
+	@Solo(p) {
+		<h1>Sign in required</h1>
+		<p class="muted mt-s">{ message }</p>
+		<pre class="code mt">hangar ui</pre>
+	}
+}
+
+// ErrorPage is a full-page error inside the shell.
+templ ErrorPage(p Page, status int, title, message string, hints []string) {
+	@Layout(p) {
+		<div class="empty">
+			<div class="empty-icon">
+				@Icon("triangle-alert", "lg")
+			</div>
+			<span class="badge mono">{ itoa(status) }</span>
+			<h3>{ title }</h3>
+			<p>{ message }</p>
+			if len(hints) > 0 {
+				<ul class="hints">
+					for _, h := range hints {
+						<li>{ h }</li>
+					}
+				</ul>
+			}
+			<div class="row mt">
+				<a class="btn" href="/">
+					@Icon("layout-dashboard")
+					Overview
+				</a>
+			</div>
+		</div>
+	}
+}

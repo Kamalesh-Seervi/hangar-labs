@@ -1,0 +1,49 @@
+# A project for trying pipelines. It is labeled for the openshift-scc
+# module's restricted-v2 emulation (the label does nothing without it), so
+# steps run with an arbitrary UID as they do on OpenShift Pipelines:
+#
+#   kubectl create -f - <<'RUN'
+#   apiVersion: tekton.dev/v1
+#   kind: PipelineRun
+#   metadata: {generateName: hello-, namespace: pipelines-demo}
+#   spec: {pipelineRef: {name: hello}}
+#   RUN
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: pipelines-demo
+  labels:
+    hangar.dev/scc: restricted-v2
+  annotations:
+    openshift.io/sa.scc.uid-range: 1000690000/10000
+    openshift.io/sa.scc.supplemental-groups: 1000690000/10000
+---
+apiVersion: tekton.dev/v1
+kind: Pipeline
+metadata:
+  name: hello
+  namespace: pipelines-demo
+spec:
+  params:
+    - name: greeting
+      type: string
+      default: Hello from a hangar lab
+  tasks:
+    - name: hello
+      params:
+        - {name: greeting, value: $(params.greeting)}
+      taskSpec:
+        params:
+          - {name: greeting, type: string}
+        steps:
+          - name: hello
+            image: docker.io/library/busybox:1.37
+            script: |
+              #!/bin/sh
+              echo "$(params.greeting)"
+              echo "Running as: `id`"
+              if touch /probe 2>/dev/null; then
+                echo "The image's root-owned files are writable."
+              else
+                echo "Like on OpenShift, this UID cannot write the image's root-owned files; use /tmp or a workspace."
+              fi

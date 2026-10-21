@@ -1,0 +1,51 @@
+# A highly available PostgreSQL: three instances spread over the lab's nodes
+# with synchronous replication, and PgBouncer in front. Use it to practice
+# failover the way you would on Cloud SQL HA or Crunchy/EDB on OpenShift.
+#
+#   kubectl create namespace pg-ha
+#   kubectl -n pg-ha apply -f ha-cluster.yaml
+#   kubectl -n pg-ha get cluster shop -w                  # wait for "Cluster in healthy state"
+#   kubectl -n pg-ha delete pod shop-1                    # kill the primary...
+#   kubectl -n pg-ha get cluster shop                     # ...and watch a replica take over
+#
+# Clients connect to shop-pooler-rw (through PgBouncer) or shop-rw (direct).
+# Needs about 600 MiB of memory.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: shop
+spec:
+  instances: 3
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.6-minimal-trixie
+  postgresql:
+    synchronous:
+      method: any
+      number: 1
+  storage:
+    size: 1Gi
+  bootstrap:
+    initdb:
+      database: shop
+      owner: shop
+  resources:
+    requests: {cpu: 50m, memory: 128Mi}
+    limits: {memory: 512Mi}
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Pooler
+metadata:
+  name: shop-pooler-rw
+spec:
+  cluster:
+    name: shop
+  instances: 1
+  type: rw
+  pgbouncer:
+    poolMode: transaction
+  template:
+    spec:
+      containers:
+        - name: pgbouncer
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 128Mi}

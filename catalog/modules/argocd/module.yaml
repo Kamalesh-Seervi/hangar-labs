@@ -1,0 +1,28 @@
+apiVersion: hangar/v1alpha1
+kind: Module
+metadata:
+  name: argocd
+  title: Argo CD
+  description: Declarative GitOps continuous delivery. Applications sync from Git (the bundled Gitea or any remote) into the lab.
+  category: gitops
+  equivalents: {openshift: Red Hat OpenShift GitOps, gcp: Config Sync}
+  docs: https://argo-cd.readthedocs.io/
+spec:
+  namespace: argocd
+  dependsOn: [gateway]
+  resources: {cpu: 250m, memory: 640Mi}
+  helm:
+    repo: https://argoproj.github.io/argo-helm
+    chart: argo-cd
+    version: 10.10.5
+    values: values.yaml
+  endpoints:
+    - name: ui
+      title: Argo CD
+      host: argocd
+      service: argocd-server
+      port: 80
+      credentials:
+        username: admin
+        secret: argocd-initial-admin-secret
+        passwordKey: password

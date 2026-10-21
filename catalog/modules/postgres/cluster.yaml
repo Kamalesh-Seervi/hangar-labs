@@ -1,0 +1,23 @@
+# One-instance PostgreSQL cluster. CloudNativePG creates the Services
+# pg-rw (primary), pg-ro and pg-r, and the Secrets pg-app (the app owner,
+# with a connection URI) and pg-superuser.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: pg
+  namespace: {{ .Namespace }}
+  labels:
+    app.kubernetes.io/managed-by: hangar
+spec:
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.6-minimal-trixie
+  enableSuperuserAccess: true
+  storage:
+    size: 2Gi
+  bootstrap:
+    initdb:
+      database: app
+      owner: app
+  resources:
+    requests: {cpu: 50m, memory: 128Mi}
+    limits: {memory: 1Gi}

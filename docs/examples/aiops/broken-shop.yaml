@@ -1,0 +1,168 @@
+# A shop with six classic production problems, to practice hangar's AIOps:
+# detection without AI, then root-cause analysis with the agent.
+#
+#   kubectl apply -f broken-shop.yaml
+#   sleep 150                        # some rules wait out a startup grace period
+#   hangar problems                  # one problem per broken workload
+#   hangar investigate <ID>          # let the agent find the root cause
+#   kubectl delete namespace aiops-demo
+#
+# What each workload gets wrong, and the rule that catches it:
+#   checkout  exits because DATABASE_URL is not set           crashloop
+#   reports   allocates more memory than its limit            oomkilled
+#   catalog   uses an image tag that does not exist           image-pull
+#   search    its Service selector has a typo                 no-endpoints
+#   training  requests more memory than any node has          unschedulable
+#   payments  references a ConfigMap that does not exist      container-config
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: aiops-demo
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: checkout
+  namespace: aiops-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: checkout}
+  template:
+    metadata:
+      labels: {app: checkout}
+    spec:
+      containers:
+        - name: checkout
+          image: docker.io/library/busybox:1.37
+          command: [sh, -c]
+          args:
+            - |
+              echo "checkout starting, connecting to the orders database"
+              if [ -z "$DATABASE_URL" ]; then
+                echo "panic: DATABASE_URL is not set" >&2
+                exit 1
+              fi
+              sleep 3600
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {memory: 32Mi}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: reports
+  namespace: aiops-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: reports}
+  template:
+    metadata:
+      labels: {app: reports}
+    spec:
+      containers:
+        - name: reports
+          image: docker.io/library/python:3.13-alpine
+          command: [python, -c]
+          args:
+            - |
+              print("building the monthly report", flush=True)
+              rows = [bytearray(1024 * 1024) for _ in range(256)]   # 256 MiB
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 64Mi}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalog
+  namespace: aiops-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: catalog}
+  template:
+    metadata:
+      labels: {app: catalog}
+    spec:
+      containers:
+        - name: catalog
+          image: ghcr.io/stefanprodan/podinfo:6.99.0
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: search
+  namespace: aiops-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: search}
+  template:
+    metadata:
+      labels: {app: search}
+    spec:
+      containers:
+        - name: search
+          image: ghcr.io/stefanprodan/podinfo:6.15.0
+          ports:
+            - {name: http, containerPort: 9898}
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {memory: 64Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: search
+  namespace: aiops-demo
+spec:
+  selector: {app: serach}
+  ports:
+    - {name: http, port: 80, targetPort: http}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: training
+  namespace: aiops-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: training}
+  template:
+    metadata:
+      labels: {app: training}
+    spec:
+      containers:
+        - name: training
+          image: docker.io/library/busybox:1.37
+          command: [sleep, "3600"]
+          resources:
+            requests: {cpu: 10m, memory: 512Gi}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payments
+  namespace: aiops-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: payments}
+  template:
+    metadata:
+      labels: {app: payments}
+    spec:
+      containers:
+        - name: payments
+          image: docker.io/library/busybox:1.37
+          command: [sleep, "3600"]
+          envFrom:
+            - configMapRef: {name: payments-config}
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {memory: 32Mi}

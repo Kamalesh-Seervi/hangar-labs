@@ -1,0 +1,17 @@
+apiVersion: hangar/v1alpha1
+kind: Module
+metadata:
+  name: gateway
+  title: Lab gateway
+  description: The lab's shared Gateway with a wildcard TLS certificate from the lab CA. Every module endpoint is published through it as https://<name>.<lab domain>.
+  category: networking
+  equivalents: {openshift: OpenShift Router (default IngressController), gcp: External Application Load Balancer}
+  docs: https://gateway-api.sigs.k8s.io/
+spec:
+  namespace: hangar-system
+  dependsOn: [envoy-gateway, cert-manager]
+  resources: {cpu: 50m, memory: 64Mi}
+  manifests:
+    - file: gateway.yaml
+  health:
+    timeout: 5m

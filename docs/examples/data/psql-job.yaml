@@ -1,0 +1,34 @@
+# Talk to the data profile's PostgreSQL from a workload. CloudNativePG keeps
+# the connection details in the Secret pg-app (keys uri, host, port, dbname,
+# user, password, jdbc-uri, and fqdn-uri for other namespaces). Secrets are
+# namespaced: workloads in other namespaces need their own copy, for example
+# synced with External Secrets.
+#
+#   kubectl -n data apply -f psql-job.yaml
+#   kubectl -n data logs job/psql
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: psql
+spec:
+  backoffLimit: 2
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: psql
+          image: ghcr.io/cloudnative-pg/postgresql:18.6-minimal-trixie
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef: {name: pg-app, key: uri}
+          command:
+            - psql
+            - $(DATABASE_URL)
+            - --set=ON_ERROR_STOP=1
+            - --command=CREATE TABLE IF NOT EXISTS orders (id serial PRIMARY KEY, item text NOT NULL, placed_at timestamptz DEFAULT now())
+            - --command=INSERT INTO orders (item) VALUES ('keyboard'), ('monitor')
+            - --command=SELECT count(*) AS orders, version() FROM orders
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 128Mi}

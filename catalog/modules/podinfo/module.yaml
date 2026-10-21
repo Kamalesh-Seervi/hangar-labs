@@ -1,0 +1,23 @@
+apiVersion: hangar/v1alpha1
+kind: Module
+metadata:
+  name: podinfo
+  title: podinfo
+  description: A small Go web app with health checks, metrics and fault injection; a ready-made workload for drills.
+  category: demo
+  docs: https://github.com/stefanprodan/podinfo
+spec:
+  namespace: podinfo
+  dependsOn: [gateway]
+  resources: {cpu: 10m, memory: 32Mi}
+  helm:
+    repo: https://stefanprodan.github.io/podinfo
+    chart: podinfo
+    version: 6.15.0
+    values: values.yaml
+  endpoints:
+    - name: ui
+      title: podinfo
+      host: podinfo
+      service: podinfo
+      port: 9898

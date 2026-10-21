@@ -1,0 +1,28 @@
+# Manage Kubernetes objects through Crossplane: the provider creates the
+# ConfigMap described in the manifest, keeps it as declared (edits are
+# reverted), and deletes it when this Object is deleted. Crossplane v2
+# resources are namespaced and use the cluster-wide provider config that the
+# iac profile sets up.
+#
+#   kubectl create namespace team-a
+#   kubectl -n team-a apply -f object.yaml
+#   kubectl -n team-a get objects.kubernetes.m.crossplane.io     # READY and SYNCED become True
+#   kubectl -n team-a get configmap app-settings -o yaml
+apiVersion: kubernetes.m.crossplane.io/v1alpha1
+kind: Object
+metadata:
+  name: app-settings
+spec:
+  providerConfigRef:
+    kind: ClusterProviderConfig
+    name: default
+  forProvider:
+    manifest:
+      apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: app-settings
+        namespace: team-a
+      data:
+        LOG_LEVEL: info
+        FEATURE_CHECKOUT_V2: "true"

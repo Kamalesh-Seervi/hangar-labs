@@ -1,0 +1,42 @@
+# The lab's OpenBao as a store for every namespace. OpenBao trusts the
+# operator's service account through its Kubernetes auth role
+# external-secrets, which may read secret/*.
+apiVersion: external-secrets.io/v1
+kind: ClusterSecretStore
+metadata:
+  name: openbao
+spec:
+  provider:
+    vault:
+      server: http://openbao.openbao.svc:8200
+      path: secret
+      version: v2
+      auth:
+        kubernetes:
+          mountPath: kubernetes
+          role: external-secrets
+          serviceAccountRef:
+            name: external-secrets
+            namespace: {{ .Namespace }}
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: secrets-demo
+---
+# Syncs every key of secret/demo/app into the Secret app.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: app
+  namespace: secrets-demo
+spec:
+  refreshInterval: 1m
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: openbao
+  target:
+    name: app
+  dataFrom:
+    - extract:
+        key: demo/app

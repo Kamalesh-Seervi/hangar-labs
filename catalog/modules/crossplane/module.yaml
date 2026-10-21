@@ -1,0 +1,21 @@
+apiVersion: hangar/v1alpha1
+kind: Module
+metadata:
+  name: crossplane
+  title: Crossplane
+  description: Infrastructure as code with Kubernetes APIs, with provider-kubernetes and provider-helm installed and allowed to manage the lab, so compositions can create namespaces, objects and Helm releases.
+  category: iac
+  equivalents: {openshift: Crossplane (OperatorHub), gcp: Config Connector}
+  docs: https://docs.crossplane.io/
+spec:
+  namespace: crossplane-system
+  resources: {cpu: 250m, memory: 512Mi}
+  helm:
+    repo: https://charts.crossplane.io/stable
+    chart: crossplane
+    version: 2.4.2
+    values: values.yaml
+  manifests:
+    - file: providers.yaml
+  health:
+    timeout: 10m

@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Kamalesh-Seervi/hangar/main/schema/v1alpha1/lab.json
+#
+# For OpenShift developers: OpenShift-style security context constraints and
+# Tekton (OpenShift Pipelines), GitOps with Argo CD (OpenShift GitOps), and
+# OpenBao with the External Secrets Operator. The modules request 2.3 GiB;
+# with three nodes, plan for about 5 GiB.
+#
+# Label your namespaces hangar.dev/scc=restricted-v2 to run them under the
+# restricted-v2 SCC; see docs/guides/openshift.md.
+apiVersion: hangar/v1alpha1
+kind: Lab
+metadata:
+  name: ocp
+  description: OpenShift-like developer platform
+spec:
+  nodes: {controlPlanes: 1, workers: 2}
+  profiles: [gitops, ocp-like, security]
+  modules:
+    trivy-operator:
+      enabled: false          # scanning is optional and busy right after 'up'

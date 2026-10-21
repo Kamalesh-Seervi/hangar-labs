@@ -1,0 +1,190 @@
+# GCP service emulators. Every one keeps its data in memory: restarting a
+# pod empties it, as it would a fresh project.
+{{- $project := "hangar-lab" }}
+{{- $gcloud := "gcr.io/google.com/cloudsdktool/google-cloud-cli:589.0.0-emulators@sha256:dff831e11d4013af597446d43e1222a9196d9b2b0c8180606bb2e35bf1ea6e03" }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: emulator-env
+  namespace: {{ .Namespace }}
+  labels:
+    app.kubernetes.io/managed-by: hangar
+data:
+  GOOGLE_CLOUD_PROJECT: {{ $project }}
+  PUBSUB_EMULATOR_HOST: pubsub.{{ .Namespace }}.svc.cluster.local:8085
+  FIRESTORE_EMULATOR_HOST: firestore.{{ .Namespace }}.svc.cluster.local:8080
+  SPANNER_EMULATOR_HOST: spanner.{{ .Namespace }}.svc.cluster.local:9010
+  STORAGE_EMULATOR_HOST: http://gcs.{{ .Namespace }}.svc.cluster.local:4443
+  BIGQUERY_EMULATOR_HOST: http://bigquery.{{ .Namespace }}.svc.cluster.local:9050
+{{- range $e := list
+      (dict "name" "pubsub" "port" 8085 "memory" "256Mi" "limit" "768Mi"
+            "args" (list "gcloud" "beta" "emulators" "pubsub" "start" "--host-port=0.0.0.0:8085" (printf "--project=%s" $project)))
+      (dict "name" "firestore" "port" 8080 "memory" "320Mi" "limit" "1Gi"
+            "args" (list "gcloud" "emulators" "firestore" "start" "--host-port=0.0.0.0:8080")) }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $e.name }}
+  namespace: {{ $.Namespace }}
+  labels: {app.kubernetes.io/name: {{ $e.name }}, app.kubernetes.io/part-of: gcp-emulators}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app.kubernetes.io/name: {{ $e.name }}}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: {{ $e.name }}, app.kubernetes.io/part-of: gcp-emulators}
+    spec:
+      containers:
+        - name: emulator
+          image: {{ $gcloud }}
+          command:
+{{- range $a := $e.args }}
+            - {{ $a | quote }}
+{{- end }}
+          env:
+            - {name: CLOUDSDK_CORE_DISABLE_PROMPTS, value: "1"}
+            - {name: CLOUDSDK_CORE_PROJECT, value: {{ $project }}}
+            # Let the emulator's JVM use most of the container's memory limit.
+            - {name: JAVA_TOOL_OPTIONS, value: "-XX:MaxRAMPercentage=60"}
+          ports:
+            - {name: api, containerPort: {{ $e.port }}}
+          readinessProbe:
+            tcpSocket: {port: api}
+            periodSeconds: 5
+          resources:
+            requests: {cpu: 50m, memory: {{ $e.memory }}}
+            limits: {memory: {{ $e.limit }}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $e.name }}
+  namespace: {{ $.Namespace }}
+  labels: {app.kubernetes.io/part-of: gcp-emulators}
+spec:
+  selector: {app.kubernetes.io/name: {{ $e.name }}}
+  ports:
+    - {name: api, port: {{ $e.port }}, targetPort: api, appProtocol: http}
+{{- end }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: spanner
+  namespace: {{ .Namespace }}
+  labels: {app.kubernetes.io/name: spanner, app.kubernetes.io/part-of: gcp-emulators}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app.kubernetes.io/name: spanner}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: spanner, app.kubernetes.io/part-of: gcp-emulators}
+    spec:
+      containers:
+        - name: emulator
+          image: gcr.io/cloud-spanner-emulator/emulator:1.5.59@sha256:5f71fecd6330211789b75065ade9587d67b3a6b4678e7e5408e42c22f778c63e
+          ports:
+            - {name: grpc, containerPort: 9010}
+            - {name: rest, containerPort: 9020}
+          readinessProbe:
+            tcpSocket: {port: grpc}
+            periodSeconds: 5
+          resources:
+            requests: {cpu: 20m, memory: 64Mi}
+            limits: {memory: 512Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: spanner
+  namespace: {{ .Namespace }}
+  labels: {app.kubernetes.io/part-of: gcp-emulators}
+spec:
+  selector: {app.kubernetes.io/name: spanner}
+  ports:
+    - {name: grpc, port: 9010, targetPort: grpc, appProtocol: kubernetes.io/h2c}
+    - {name: rest, port: 9020, targetPort: rest, appProtocol: http}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gcs
+  namespace: {{ .Namespace }}
+  labels: {app.kubernetes.io/name: gcs, app.kubernetes.io/part-of: gcp-emulators}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app.kubernetes.io/name: gcs}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: gcs, app.kubernetes.io/part-of: gcp-emulators}
+    spec:
+      containers:
+        - name: emulator
+          image: docker.io/fsouza/fake-gcs-server:1.56.1@sha256:797ce226d62f947c009dc40246b30cfb456b8473d8241407f9d6f2c04e4d69ef
+          # Links in responses (resumable uploads) use the in-cluster name.
+          args: ["-scheme", "http", "-port", "4443", "-backend", "memory",
+                 "-external-url", "http://gcs.{{ .Namespace }}.svc.cluster.local:4443",
+                 "-public-host", "gcs.{{ .Namespace }}.svc.cluster.local:4443"]
+          ports:
+            - {name: api, containerPort: 4443}
+          readinessProbe:
+            tcpSocket: {port: api}
+            periodSeconds: 5
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 512Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gcs
+  namespace: {{ .Namespace }}
+  labels: {app.kubernetes.io/part-of: gcp-emulators}
+spec:
+  selector: {app.kubernetes.io/name: gcs}
+  ports:
+    - {name: api, port: 4443, targetPort: api, appProtocol: http}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bigquery
+  namespace: {{ .Namespace }}
+  labels: {app.kubernetes.io/name: bigquery, app.kubernetes.io/part-of: gcp-emulators}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app.kubernetes.io/name: bigquery}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: bigquery, app.kubernetes.io/part-of: gcp-emulators}
+    spec:
+      containers:
+        - name: emulator
+          image: ghcr.io/goccy/bigquery-emulator:0.8.1@sha256:f4e428d265a93dc5ce36c294e1c584c7c9b384117d47ab8ddbb63d8d50b7f393
+          args: ["--project={{ $project }}", "--port=9050", "--grpc-port=9060"]
+          ports:
+            - {name: api, containerPort: 9050}
+            - {name: grpc, containerPort: 9060}
+          readinessProbe:
+            tcpSocket: {port: api}
+            periodSeconds: 5
+          resources:
+            requests: {cpu: 20m, memory: 64Mi}
+            limits: {memory: 512Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: bigquery
+  namespace: {{ .Namespace }}
+  labels: {app.kubernetes.io/part-of: gcp-emulators}
+spec:
+  selector: {app.kubernetes.io/name: bigquery}
+  ports:
+    - {name: api, port: 9050, targetPort: api, appProtocol: http}
+    - {name: grpc, port: 9060, targetPort: grpc, appProtocol: kubernetes.io/h2c}

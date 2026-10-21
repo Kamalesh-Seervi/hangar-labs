@@ -1,0 +1,142 @@
+package views
+
+// ConsoleView is the command console.
+type ConsoleView struct {
+	Labs     []string
+	Lab, Dir string
+	Recent   []JobRow
+	Examples []string
+}
+
+// ConsolePage runs hangar commands from the browser.
+templ ConsolePage(p Page, v ConsoleView) {
+	@Layout(p) {
+		@PageHead(Head{Eyebrow: "System", Icon: "square-terminal", Title: "Console", Sub: "Run any hangar command here: the CLI, streamed live. Commands run as hangar (never through a shell), as background jobs you can cancel."})
+		<div class="grid main-side">
+			<div class="console" data-console>
+				<div class="console-bar">
+					<span class="dots"><i></i><i></i><i></i></span>
+					<span class="grow mono">hangar · { or(v.Lab, "no lab") } · { v.Dir }</span>
+					<span><kbd>Tab</kbd> complete · <kbd>↑</kbd> history · <kbd>Ctrl</kbd>+<kbd>C</kbd> cancel · <kbd>Ctrl</kbd>+<kbd>L</kbd> clear</span>
+				</div>
+				<div class="term" id="console-log" data-autoscroll>
+					<div class="ln sys">Type a hangar command, for example: status, problems, ai list, jobs list. The leading “hangar” is optional.</div>
+				</div>
+				<form hx-post="/console/run" hx-target="#console-log" hx-swap="beforeend" autocomplete="off">
+					<div class="console-input">
+						<span class="prompt">hangar ❯</span>
+						<input name="cmd" type="text" spellcheck="false" autocapitalize="off" autocomplete="off" autofocus aria-label="Command" placeholder="status"/>
+						<input type="hidden" name="lab" value={ v.Lab }/>
+						<input type="hidden" name="dir" value={ v.Dir }/>
+						<input name="stdin" type="password" class="input mono filter-input" placeholder="stdin (secrets)" aria-label="Standard input, for login commands" title="Sent to the command's standard input and never logged: for 'ai login' and 'notify login'"/>
+						<button class="btn btn-primary btn-sm" type="submit">
+							@Icon("play", "sm")
+							Run
+						</button>
+					</div>
+					<div class="console-suggest" aria-label="Suggestions"></div>
+				</form>
+			</div>
+			<div class="stack">
+				<div class="panel">
+					<div class="panel-head">
+						<h2>
+							@Icon("sliders-horizontal")
+							Context
+						</h2>
+					</div>
+					<form class="panel-body stack" method="get" action="/console">
+						<div class="field">
+							<label for="console-lab">Lab (HANGAR_LAB)</label>
+							<select class="input" id="console-lab" name="lab">
+								<option value="">None</option>
+								for _, l := range v.Labs {
+									<option value={ l } selected?={ l == v.Lab }>{ l }</option>
+								}
+							</select>
+						</div>
+						<div class="field">
+							<label for="console-dir">Working directory</label>
+							<input class="input mono" id="console-dir" name="dir" value={ v.Dir }/>
+							<span class="help">Commands that read hangar.yaml (up, plan, init) use it.</span>
+						</div>
+						<div class="form-actions">
+							<button class="btn btn-sm" type="submit">Apply</button>
+						</div>
+					</form>
+				</div>
+				<div class="panel">
+					<div class="panel-head">
+						<h2>
+							@Icon("lightbulb")
+							Try
+						</h2>
+					</div>
+					<div class="panel-body row tight">
+						for _, ex := range v.Examples {
+							<button class="btn btn-sm mono" type="button" data-fill={ ex } data-fill-target="[data-console] input[name=cmd]">{ ex }</button>
+						}
+					</div>
+				</div>
+				<div class="panel flush">
+					<div class="panel-head">
+						<h2>
+							@Icon("clock-arrow-up")
+							Recent runs
+						</h2>
+					</div>
+					if len(v.Recent) == 0 {
+						<div class="panel-body small muted">No commands yet.</div>
+					} else {
+						<ul class="list">
+							for _, j := range v.Recent {
+								<li>
+									<span class={ lampClass(j.Status) }></span>
+									<a class="grow truncate mono small" href={ templ.URL("/jobs/" + j.ID) }>{ j.Command }</a>
+									<span class="secondary">
+										@TimeAgo(j.Created)
+									</span>
+								</li>
+							}
+						</ul>
+					}
+				</div>
+			</div>
+		</div>
+	}
+}
+
+// ConsoleRun is one command in the console log, streaming its output.
+templ ConsoleRun(cmd, jobID string) {
+	<div class="run" hx-ext="sse" sse-connect={ "/events/jobs/" + jobID + "?console=1" } sse-close="done">
+		<div class="ln cmd">
+			{ cmd }
+			<button class="btn btn-ghost btn-sm" type="button" hx-post={ "/jobs/" + jobID + "/cancel" } hx-swap="none" data-cancel-run>
+				@Icon("square", "xs")
+				stop
+			</button>
+		</div>
+		<div sse-swap="log" hx-swap="beforeend"></div>
+		<div sse-swap="status" hx-swap="innerHTML"></div>
+	</div>
+}
+
+// ConsoleStatus ends a console run.
+templ ConsoleStatus(status string, code int, errMsg string) {
+	switch Level(status) {
+		case "ok":
+			<div class="ln sys">✓ done</div>
+		case "warn":
+			<div class="ln warn">■ { status }</div>
+		default:
+			<div class="ln error">✗ { or(errMsg, status) }</div>
+	}
+}
+
+// ConsoleError is shown when a command cannot start.
+templ ConsoleError(cmd, message string) {
+	<div class="run">
+		<div class="ln cmd">{ cmd }</div>
+		<div class="ln error">{ message }</div>
+	</div>
+}

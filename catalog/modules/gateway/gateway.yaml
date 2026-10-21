@@ -1,0 +1,104 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .Namespace }}
+  labels:
+    app.kubernetes.io/managed-by: hangar
+---
+# Keep the Envoy Service internal: hosts reach the gateway through the
+# NodePort Service below, which kind maps to 127.0.0.1 on the host.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: hangar
+  namespace: envoy-gateway-system
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyService:
+        type: ClusterIP
+      envoyDeployment:
+        replicas: 1
+        container:
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: hangar
+spec:
+  controllerName: gateway.envoyproxy.io/gatewayclass-controller
+  parametersRef:
+    group: gateway.envoyproxy.io
+    kind: EnvoyProxy
+    name: hangar
+    namespace: envoy-gateway-system
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: hangar-wildcard
+  namespace: {{ .Namespace }}
+spec:
+  secretName: hangar-wildcard-tls
+  commonName: "*.{{ .Domain }}"
+  dnsNames:
+    - "{{ .Domain }}"
+    - "*.{{ .Domain }}"
+  issuerRef:
+    kind: ClusterIssuer
+    name: hangar-ca
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: hangar
+  namespace: {{ .Namespace }}
+spec:
+  gatewayClassName: hangar
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      allowedRoutes:
+        namespaces: {from: All}
+    - name: https
+      protocol: HTTPS
+      port: 443
+      hostname: "*.{{ .Domain }}"
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - kind: Secret
+            name: hangar-wildcard-tls
+      allowedRoutes:
+        namespaces: {from: All}
+---
+# Envoy listens on 10080/10443 for listener ports 80/443 (Envoy Gateway shifts
+# privileged ports by 10000). kind maps the host ports onto these NodePorts.
+apiVersion: v1
+kind: Service
+metadata:
+  name: hangar-gateway
+  namespace: envoy-gateway-system
+  labels:
+    app.kubernetes.io/managed-by: hangar
+spec:
+  type: NodePort
+  selector:
+    gateway.envoyproxy.io/owning-gateway-name: hangar
+    gateway.envoyproxy.io/owning-gateway-namespace: {{ .Namespace }}
+  ports:
+    - name: http
+      port: 80
+      targetPort: 10080
+      nodePort: 30080
+    - name: https
+      port: 443
+      targetPort: 10443
+      nodePort: 30443

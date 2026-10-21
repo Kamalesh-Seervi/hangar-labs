@@ -1,0 +1,17 @@
+apiVersion: hangar/v1alpha1
+kind: Module
+metadata:
+  name: metrics-server
+  title: metrics-server
+  description: Resource metrics for kubectl top and HorizontalPodAutoscalers.
+  category: observability
+  equivalents: {openshift: OpenShift Monitoring (resource metrics), gcp: GKE system metrics}
+  docs: https://github.com/kubernetes-sigs/metrics-server
+spec:
+  namespace: kube-system
+  resources: {cpu: 20m, memory: 64Mi}
+  helm:
+    repo: https://kubernetes-sigs.github.io/metrics-server/
+    chart: metrics-server
+    version: 3.14.0
+    values: values.yaml

@@ -1,0 +1,30 @@
+# Alerting rules for the shop app, evaluated by the lab's Prometheus and sent
+# to Alertmanager (https://alertmanager.hangar.localhost:8443).
+#
+#   kubectl -n shop apply -f prometheusrule.yaml
+#   open https://prometheus.hangar.localhost:8443/alerts
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: shop
+spec:
+  groups:
+    - name: shop
+      rules:
+        - alert: ShopDown
+          expr: up{job="shop", namespace="shop"} == 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.pod }} is not answering scrapes"
+        - alert: ShopSlow
+          expr: |
+            histogram_quantile(0.95,
+              sum by (le) (rate(http_request_duration_seconds_bucket{namespace="shop"}[5m]))
+            ) > 0.5
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "95th percentile latency of shop is {{ $value | humanizeDuration }}"

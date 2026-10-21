@@ -1,0 +1,626 @@
+package views
+
+// ProvidersPage manages AI providers.
+templ ProvidersPage(p Page, v ProvidersView) {
+	@Layout(p) {
+		@PageHead(Head{Eyebrow: "Integrations", Icon: "bot", Title: "AI providers", Sub: "Models for investigations and Ask AI. Keys live in the OS keychain and are never shown again."}) {
+			<button class="btn btn-primary" hx-get="/settings/ai/new" hx-target="#overlay">
+				@Icon("plus")
+				Add provider
+			</button>
+		}
+		if len(v.Providers) == 0 {
+			<div class="panel">
+				@Empty("bot", "No AI provider yet", "GitHub Copilot uses your Copilot sign-in (no key). Claude, Gemini (API or Vertex AI), Ollama (local, private) and any OpenAI-compatible API work too.") {
+					<button class="btn btn-ai" hx-get="/settings/ai/new" hx-vals={ jsonVals("type", "copilot") } hx-target="#overlay">
+						@Icon("sparkles")
+						Add GitHub Copilot
+					</button>
+					<button class="btn" hx-get="/settings/ai/new" hx-target="#overlay">Other provider</button>
+				}
+			</div>
+		} else {
+			<div class="grid auto">
+				for _, pr := range v.Providers {
+					@providerCard(pr)
+				}
+			</div>
+		}
+	}
+}
+
+templ providerCard(pr ProviderView) {
+	<div class={ "panel", templ.KV("glow", pr.Default) } id={ "provider-" + pr.Name }>
+		<div class="panel-head">
+			<h2>
+				<span class="item-icon ai">
+					@Icon(providerIcon(pr.Type), "sm")
+				</span>
+				{ pr.Name }
+				if pr.Default {
+					<span class="badge accent">default</span>
+				}
+			</h2>
+			<details class="menu">
+				<summary class="btn btn-ghost btn-icon btn-sm" aria-label="More actions">
+					@Icon("ellipsis")
+				</summary>
+				<div class="menu-pop">
+					<button class="menu-item" hx-get={ "/settings/ai/" + pr.Name + "/edit" } hx-target="#overlay">
+						@Icon("pencil")
+						Edit
+					</button>
+					if !pr.Default {
+						<button class="menu-item" hx-post={ "/settings/ai/" + pr.Name + "/default" }>
+							@Icon("star")
+							Make default
+						</button>
+					}
+					if pr.NeedsKey {
+						<button class="menu-item" hx-get={ "/settings/ai/" + pr.Name + "/login" } hx-target="#overlay">
+							@Icon("key-round")
+							Set API key
+						</button>
+					}
+					<div class="menu-sep"></div>
+					<button class="menu-item danger" hx-post={ "/settings/ai/" + pr.Name + "/remove" } hx-confirm={ "Remove AI provider " + pr.Name + " and its stored key?" } data-confirm-label="Remove" data-danger>
+						@Icon("trash")
+						Remove
+					</button>
+				</div>
+			</details>
+		</div>
+		<div class="panel-body stack">
+			<dl class="dl">
+				<dt>Type</dt>
+				<dd>
+					<span class="tag">{ pr.Type }</span>
+					if pr.Local {
+						<span class="badge ok">local</span>
+					}
+				</dd>
+				<dt>Endpoint</dt>
+				<dd class="mono small break">{ pr.Endpoint }</dd>
+				<dt>Sign-in</dt>
+				<dd>
+					if pr.NeedsKey {
+						if pr.KeyStored {
+							<span class="badge ok">
+								@Icon("key-round", "xs")
+								key available
+							</span>
+						} else {
+							<button class="btn btn-sm btn-ai" hx-get={ "/settings/ai/" + pr.Name + "/login" } hx-target="#overlay">
+								@Icon("key-round")
+								Set API key
+							</button>
+						}
+						<span class="mono small muted">{ pr.KeyRef }</span>
+					} else {
+						<span class="muted small">{ pr.Auth }</span>
+					}
+				</dd>
+			</dl>
+			<form class="field" hx-post={ "/settings/ai/" + pr.Name + "/model" } hx-swap="none" hx-trigger="change">
+				<label for={ "model-" + pr.Name }>Model</label>
+				<div class="row nowrap" id={ "models-" + pr.Name }>
+					<input class="input mono" id={ "model-" + pr.Name } name="model" value={ pr.Model } list={ "model-list-" + pr.Name } placeholder="Pick or type a model" autocomplete="off"/>
+					<button class="btn" type="button" hx-get={ "/settings/ai/" + pr.Name + "/models" } hx-target={ "#model-list-wrap-" + pr.Name } hx-swap="innerHTML" title="Load the models this provider offers">
+						@Icon("refresh-cw")
+						Models
+					</button>
+				</div>
+				<div id={ "model-list-wrap-" + pr.Name }><datalist id={ "model-list-" + pr.Name }></datalist></div>
+			</form>
+			<div class="row between">
+				<button class="btn btn-sm" hx-post={ "/settings/ai/" + pr.Name + "/test" } hx-target={ "#provider-test-" + pr.Name } hx-swap="innerHTML">
+					@Icon("zap")
+					Test
+				</button>
+				<div id={ "provider-test-" + pr.Name } class="small grow right"></div>
+			</div>
+		</div>
+	</div>
+}
+
+func providerIcon(t string) string {
+	switch t {
+	case "copilot":
+		return "sparkles"
+	case "ollama":
+		return "cpu"
+	case "gemini":
+		return "cloud"
+	}
+	return "bot"
+}
+
+// ModelsList fills a provider's model datalist (and shows how many).
+templ ModelsList(v ModelsView) {
+	<datalist id={ "model-list-" + v.Provider }>
+		for _, m := range v.Models {
+			<option value={ m }></option>
+		}
+	</datalist>
+	if v.Error != "" {
+		<div class="small bad-text mt-s">{ v.Error }</div>
+	} else {
+		<div class="small muted mt-s">{ plural(len(v.Models), "model", "models") } available: pick one in the field, the change saves at once.</div>
+		<div class="row tight mt-s">
+			for i, m := range v.Models {
+				if i < 24 {
+					<button class={ "btn btn-sm", templ.KV("btn-primary", m == v.Current) } type="button" hx-post={ "/settings/ai/" + v.Provider + "/model" } hx-vals={ jsonVals("model", m) } hx-swap="none">{ m }</button>
+				}
+			}
+		</div>
+	}
+}
+
+// CheckResult is the outcome of a Test button.
+templ CheckResult(ok bool, message string, hints []string) {
+	if ok {
+		<span class="badge ok">
+			@Icon("circle-check", "xs")
+			{ message }
+		</span>
+	} else {
+		<span class="badge bad">failed</span>
+		<span class="bad-text">{ message }</span>
+		@Hints(hints)
+	}
+}
+
+// ProviderFormModal adds or edits an AI provider.
+templ ProviderFormModal(f ProviderForm) {
+	<dialog class="modal" data-autoshow data-remove-on-close aria-labelledby="provider-form-title" id="provider-form">
+		<form hx-post="/settings/ai" hx-target="#provider-form" hx-swap="outerHTML">
+			<div class="modal-head">
+				@Icon("bot")
+				<h2 id="provider-form-title">
+					if f.Edit {
+						Edit { f.Name }
+					} else {
+						Add an AI provider
+					}
+				</h2>
+				<button class="btn btn-ghost btn-icon btn-sm" type="button" data-close aria-label="Close">
+					@Icon("x")
+				</button>
+			</div>
+			<div class="modal-body stack">
+				if f.Error != "" {
+					@FormError(f.Error, f.Hints)
+				}
+				<input type="hidden" name="edit" value={ boolStr(f.Edit) }/>
+				<div class="form-grid">
+					<div class="field">
+						<label for="pf-name" class="req">Name</label>
+						if f.Edit {
+							<input class="input mono" id="pf-name" name="name" value={ f.Name } readonly/>
+						} else {
+							<input class="input mono" id="pf-name" name="name" value={ f.Name } required pattern="[a-z0-9]([a-z0-9-]*[a-z0-9])?" placeholder="copilot" autofocus/>
+						}
+					</div>
+					<div class="field">
+						<label for="pf-type" class="req">Type</label>
+						<select class="input" id="pf-type" name="type" hx-get="/settings/ai/new" hx-target="#provider-form" hx-swap="outerHTML" hx-include="closest form">
+							for _, t := range f.Types {
+								<option value={ t.Key } selected?={ t.Key == f.Type }>{ t.Value }</option>
+							}
+						</select>
+					</div>
+					<div class="field span-2">
+						<label for="pf-model">Model</label>
+						<input class="input mono" id="pf-model" name="model" value={ f.Model } placeholder={ modelHint(f.Type) }/>
+						<span class="help">Leave empty to pick one from the provider's list after saving.</span>
+					</div>
+					if f.Type == "openai-compatible" || f.Type == "ollama" || f.Type == "anthropic" || (f.Type == "gemini" && !f.UseVertex) {
+						<div class="field span-2">
+							<label for="pf-base">Base URL</label>
+							<input class="input mono" id="pf-base" name="baseURL" value={ f.BaseURL } placeholder={ baseHint(f.Type) }/>
+						</div>
+					}
+					if f.Type == "openai-compatible" || f.Type == "anthropic" || (f.Type == "gemini" && !f.UseVertex) {
+						<div class="field span-2">
+							<label for="pf-key">API key reference</label>
+							<input class="input mono" id="pf-key" name="keyRef" value={ f.KeyRef } placeholder={ "keychain:ai-NAME (set after saving) or env:VAR" }/>
+							<span class="help">Store the key itself with Set API key: it goes to the OS keychain.</span>
+						</div>
+					}
+					if f.Type == "gemini" {
+						<label class="switch span-2">
+							<input type="checkbox" name="vertex" value="true" checked?={ f.UseVertex } hx-get="/settings/ai/new" hx-target="#provider-form" hx-swap="outerHTML" hx-include="closest form"/>
+							<span class="track"></span>
+							Use Vertex AI with my gcloud credentials (no API key)
+						</label>
+						if f.UseVertex {
+							<div class="field">
+								<label for="pf-vproj" class="req">Google Cloud project</label>
+								<input class="input mono" id="pf-vproj" name="vertexProject" value={ f.VertexProject }/>
+							</div>
+							<div class="field">
+								<label for="pf-vloc">Location</label>
+								<input class="input mono" id="pf-vloc" name="vertexLocation" value={ f.VertexLocation } placeholder="us-central1"/>
+							</div>
+						}
+					}
+					<label class="switch span-2">
+						<input type="checkbox" name="default" value="true" checked?={ f.Default }/>
+						<span class="track"></span>
+						Use as the default provider
+					</label>
+				</div>
+				if f.Type == "copilot" {
+					@Alert("ai", "Uses your GitHub Copilot sign-in", "Install the Copilot CLI (brew install --cask copilot-cli) and sign in once. hangar gives Copilot only its own read-only tools; shell and file tools are disabled.")
+				}
+				if f.Type == "ollama" {
+					@Alert("ok", "Private", "Prompts stay on this machine: the only provider allowed for attached clusters with the local-only data policy.")
+				}
+			</div>
+			<div class="modal-foot">
+				<button class="btn" type="button" data-close>Cancel</button>
+				<button class="btn btn-primary" type="submit">
+					@Icon("save")
+					Save
+				</button>
+			</div>
+		</form>
+	</dialog>
+}
+
+func boolStr(b bool) string {
+	if b {
+		return "true"
+	}
+	return "false"
+}
+
+func modelHint(t string) string {
+	switch t {
+	case "copilot":
+		return "gpt-5-mini, claude-sonnet-4.5, …"
+	case "anthropic":
+		return "claude-sonnet-4-5"
+	case "gemini":
+		return "gemini-2.5-flash"
+	case "ollama":
+		return "llama3.2"
+	}
+	return "gpt-5-mini"
+}
+
+func baseHint(t string) string {
+	switch t {
+	case "ollama":
+		return "http://localhost:11434 (default)"
+	case "openai-compatible":
+		return "https://api.openai.com/v1 or http://localhost:4000"
+	}
+	return "the provider's public API (default)"
+}
+
+// SecretModal stores a secret (API key, webhook URL) in the keychain.
+templ SecretModal(title, action, label, placeholder, help string) {
+	@Modal(title, "key-round", false) {
+		<form hx-post={ action } hx-swap="none" autocomplete="off">
+			<div class="modal-body stack">
+				<div class="field">
+					<label for="secret-value" class="req">{ label }</label>
+					<input class="input mono" id="secret-value" name="secret" type="password" required autocomplete="off" spellcheck="false" placeholder={ placeholder } autofocus/>
+					<span class="help">{ help }</span>
+				</div>
+				@Alert("info", "Stored in the OS keychain", "It is sent once over this loopback connection, never written to the config file, and never shown again.")
+			</div>
+			<div class="modal-foot">
+				<button class="btn" type="button" data-close>Cancel</button>
+				<button class="btn btn-primary" type="submit">
+					@Icon("lock")
+					Store
+				</button>
+			</div>
+		</form>
+	}
+}
+
+// ChannelsPage manages notification channels.
+templ ChannelsPage(p Page, chans []ChannelView) {
+	@Layout(p) {
+		@PageHead(Head{Eyebrow: "Integrations", Icon: "bell", Title: "Notifications", Sub: "Tell Slack, Teams, Google Chat, Discord, any webhook or your desktop when problems open, escalate or resolve, when an AI analysis finishes, and when a fix waits for approval."}) {
+			<button class="btn btn-primary" hx-get="/settings/notifications/new" hx-target="#overlay">
+				@Icon("plus")
+				Add channel
+			</button>
+		}
+		if len(chans) == 0 {
+			<div class="panel">
+				@Empty("bell", "No channels yet", "Webhook URLs are credentials: they are stored in the OS keychain.") {
+					<button class="btn btn-primary" hx-get="/settings/notifications/new" hx-target="#overlay">Add channel</button>
+				}
+			</div>
+		} else {
+			<div class="panel flush">
+				<div class="table-wrap">
+					<table class="table">
+						<thead><tr><th>Channel</th><th>Type</th><th>Events</th><th>Min severity</th><th>Targets</th><th>Webhook</th><th></th></tr></thead>
+						<tbody>
+							for _, c := range chans {
+								<tr>
+									<td class="title-cell"><strong>{ c.Name }</strong></td>
+									<td><span class="tag">{ c.Type }</span></td>
+									<td class="small">{ c.Events }</td>
+									<td>
+										<span class={ badgeClass(c.MinSeverity) }>{ c.MinSeverity }</span>
+									</td>
+									<td class="small">{ c.Targets }</td>
+									<td>
+										switch {
+											case c.Desktop:
+												<span class="muted small">–</span>
+											case c.HasURL:
+												<span class="badge ok">stored</span>
+											default:
+												<button class="btn btn-sm btn-ai" hx-get={ "/settings/notifications/" + c.Name + "/login" } hx-target="#overlay">
+													@Icon("key-round")
+													Set URL
+												</button>
+										}
+									</td>
+									<td class="actions">
+										<div class="row tight nowrap end">
+											<span id={ "notify-test-" + c.Name } class="small"></span>
+											<button class="btn btn-sm" hx-post={ "/settings/notifications/" + c.Name + "/test" } hx-target={ "#notify-test-" + c.Name } hx-swap="innerHTML">
+												@Icon("send")
+												Test
+											</button>
+											<button class="btn btn-sm btn-ghost btn-icon" hx-get={ "/settings/notifications/" + c.Name + "/edit" } hx-target="#overlay" aria-label="Edit">
+												@Icon("pencil")
+											</button>
+											<button class="btn btn-sm btn-ghost btn-icon" hx-post={ "/settings/notifications/" + c.Name + "/remove" } hx-confirm={ "Remove channel " + c.Name + "?" } data-confirm-label="Remove" data-danger aria-label="Remove">
+												@Icon("trash")
+											</button>
+										</div>
+									</td>
+								</tr>
+							}
+						</tbody>
+					</table>
+				</div>
+			</div>
+		}
+	}
+}
+
+// ChannelFormModal adds or edits a channel.
+templ ChannelFormModal(f ChannelForm) {
+	<dialog class="modal" data-autoshow data-remove-on-close id="channel-form" aria-labelledby="channel-form-title">
+		<form hx-post="/settings/notifications" hx-target="#channel-form" hx-swap="outerHTML">
+			<div class="modal-head">
+				@Icon("bell")
+				<h2 id="channel-form-title">
+					if f.Edit {
+						Edit { f.Name }
+					} else {
+						Add a notification channel
+					}
+				</h2>
+				<button class="btn btn-ghost btn-icon btn-sm" type="button" data-close aria-label="Close">
+					@Icon("x")
+				</button>
+			</div>
+			<div class="modal-body stack">
+				if f.Error != "" {
+					@FormError(f.Error, f.Hints)
+				}
+				<input type="hidden" name="edit" value={ boolStr(f.Edit) }/>
+				<div class="form-grid">
+					<div class="field">
+						<label for="cf-name" class="req">Name</label>
+						if f.Edit {
+							<input class="input mono" id="cf-name" name="name" value={ f.Name } readonly/>
+						} else {
+							<input class="input mono" id="cf-name" name="name" value={ f.Name } required pattern="[a-z0-9]([a-z0-9-]*[a-z0-9])?" placeholder="team-alerts" autofocus/>
+						}
+					</div>
+					<div class="field">
+						<label for="cf-type" class="req">Type</label>
+						<select class="input" id="cf-type" name="type">
+							for _, t := range f.Types {
+								<option value={ t.Key } selected?={ t.Key == f.Type }>{ t.Value }</option>
+							}
+						</select>
+					</div>
+					<div class="field">
+						<label for="cf-sev">Least severe problem to send</label>
+						<select class="input" id="cf-sev" name="minSeverity">
+							for _, s := range []string{"info", "warning", "critical"} {
+								<option value={ s } selected?={ s == f.MinSeverity || (f.MinSeverity == "" && s == "warning") }>{ s }</option>
+							}
+						</select>
+					</div>
+					<div class="field">
+						<label for="cf-url">Webhook reference</label>
+						<input class="input mono" id="cf-url" name="urlRef" value={ f.URLRef } placeholder="keychain:notify-NAME (default) or env:VAR"/>
+					</div>
+					<fieldset class="field span-2">
+						<span class="label">Events (none checked = all)</span>
+						<div class="row">
+							for _, e := range f.AllEvents {
+								<label class="switch">
+									<input type="checkbox" name="events" value={ e } checked?={ contains(f.Events, e) }/>
+									<span class="track"></span>
+									{ e }
+								</label>
+							}
+						</div>
+					</fieldset>
+					if len(f.AllTargets) > 0 {
+						<fieldset class="field span-2">
+							<span class="label">Only for these labs and clusters (none checked = all)</span>
+							<div class="row">
+								for _, t := range f.AllTargets {
+									<label class="switch">
+										<input type="checkbox" name="targets" value={ t } checked?={ contains(f.Targets, t) }/>
+										<span class="track"></span>
+										{ t }
+									</label>
+								}
+							</div>
+						</fieldset>
+					}
+				</div>
+			</div>
+			<div class="modal-foot">
+				<button class="btn" type="button" data-close>Cancel</button>
+				<button class="btn btn-primary" type="submit">
+					@Icon("save")
+					Save
+				</button>
+			</div>
+		</form>
+	</dialog>
+}
+
+func contains(list []string, s string) bool {
+	for _, x := range list {
+		if x == s {
+			return true
+		}
+	}
+	return false
+}
+
+// ClustersPage manages attached clusters.
+templ ClustersPage(p Page, clusters []ClusterView) {
+	@Layout(p) {
+		@PageHead(Head{Eyebrow: "Integrations", Icon: "network", Title: "Attached clusters", Sub: "Real clusters from your kubeconfig, for read-only AIOps: problems, investigations and Ask AI. hangar never changes them; the data policy decides which AI providers may see their data."}) {
+			<button class="btn btn-primary" hx-get="/settings/clusters/new" hx-target="#overlay">
+				@Icon("plus")
+				Attach cluster
+			</button>
+		}
+		if len(clusters) == 0 {
+			<div class="panel">
+				@Empty("network", "No attached clusters", "Attach a staging or production cluster to scan it for problems and investigate them, strictly read-only.") {
+					<button class="btn btn-primary" hx-get="/settings/clusters/new" hx-target="#overlay">Attach cluster</button>
+				}
+			</div>
+		} else {
+			<div class="grid auto">
+				for _, c := range clusters {
+					<div class="panel">
+						<div class="panel-head">
+							<h2>
+								<span class="item-icon accent">
+									@Icon("network", "sm")
+								</span>
+								{ c.Name }
+							</h2>
+							<span class="badge ok">read-only</span>
+						</div>
+						<div class="panel-body stack">
+							<dl class="dl">
+								<dt>Context</dt>
+								<dd class="mono small">{ c.Context }</dd>
+								<dt>Kubeconfig</dt>
+								<dd class="mono small break">{ or(c.Kubeconfig, "default") }</dd>
+								<dt>Problems</dt>
+								<dd><a href={ templ.URL("/problems?target=cluster/" + c.Name) }>{ itoa(c.Problems) } active</a></dd>
+							</dl>
+							<form class="field" hx-post={ "/settings/clusters/" + c.Name + "/policy" } hx-trigger="change" hx-swap="none">
+								<label for={ "policy-" + c.Name }>Data policy</label>
+								<select class="input" id={ "policy-" + c.Name } name="policy">
+									<option value="local-only" selected?={ c.Policy == "local-only" }>local-only: local models only (Ollama)</option>
+									<option value="redacted-cloud" selected?={ c.Policy == "redacted-cloud" }>redacted-cloud: cloud models, identifiers pseudonymized</option>
+									<option value="cloud" selected?={ c.Policy == "cloud" }>cloud: any provider</option>
+								</select>
+							</form>
+							<div class="row">
+								<button class="btn btn-sm" hx-post="/problems/scan" hx-vals={ jsonVals("target", "cluster/"+c.Name) }>
+									@Icon("radar")
+									Scan
+								</button>
+								<a class="btn btn-sm" href={ templ.URL("/ask?target=cluster/" + c.Name) }>
+									@Icon("sparkles")
+									Ask
+								</a>
+								<span class="spacer"></span>
+								<button class="btn btn-sm btn-danger" hx-post={ "/settings/clusters/" + c.Name + "/detach" } hx-confirm={ "Detach " + c.Name + "? Its problems stay in history." } data-confirm-label="Detach" data-danger>
+									@Icon("unplug")
+									Detach
+								</button>
+							</div>
+						</div>
+					</div>
+				}
+			</div>
+		}
+	}
+}
+
+// AttachModal attaches a cluster with a context picker.
+templ AttachModal(f AttachForm) {
+	<dialog class="modal wide" data-autoshow data-remove-on-close id="attach-form" aria-labelledby="attach-title">
+		<form hx-post="/settings/clusters" hx-target="#attach-form" hx-swap="outerHTML">
+			<div class="modal-head">
+				@Icon("network")
+				<h2 id="attach-title">Attach a cluster (read-only)</h2>
+				<button class="btn btn-ghost btn-icon btn-sm" type="button" data-close aria-label="Close">
+					@Icon("x")
+				</button>
+			</div>
+			<div class="modal-body stack">
+				if f.Error != "" {
+					@FormError(f.Error, f.Hints)
+				}
+				<div class="form-grid">
+					<div class="field">
+						<label for="af-name" class="req">Name</label>
+						<input class="input mono" id="af-name" name="name" value={ f.Name } required pattern="[a-z0-9]([a-z0-9-]*[a-z0-9])?" placeholder="prod" autofocus/>
+					</div>
+					<div class="field">
+						<label for="af-kc">Kubeconfig</label>
+						<input class="input mono" id="af-kc" name="kubeconfig" value={ f.Kubeconfig } placeholder="$KUBECONFIG or ~/.kube/config"
+							hx-get="/settings/clusters/new" hx-trigger="change" hx-target="#attach-form" hx-swap="outerHTML" hx-include="closest form"/>
+					</div>
+				</div>
+				<div class="field">
+					<span class="label req">Context</span>
+					if f.ContextsError != "" {
+						<div class="small bad-text">{ f.ContextsError }</div>
+					}
+					<div class="choices">
+						for _, c := range f.Contexts {
+							<label class="choice">
+								<input type="radio" name="context" value={ c.Name } checked?={ c.Name == f.Context || (f.Context == "" && c.Current) } required/>
+								<span class="title mono">
+									{ c.Name }
+									if c.Current {
+										<span class="badge accent">current</span>
+									}
+								</span>
+								<span class="desc mono">{ c.Cluster } · { c.User }</span>
+							</label>
+						}
+					</div>
+				</div>
+				<div class="field">
+					<label for="af-policy">Data policy</label>
+					<select class="input" id="af-policy" name="policy">
+						<option value="local-only" selected?={ f.Policy == "" || f.Policy == "local-only" }>local-only: only local models (Ollama) see its data</option>
+						<option value="redacted-cloud" selected?={ f.Policy == "redacted-cloud" }>redacted-cloud: cloud models, with emails and IPs pseudonymized</option>
+						<option value="cloud" selected?={ f.Policy == "cloud" }>cloud: any provider</option>
+					</select>
+					<span class="help">Secrets are always redacted. Check your employer's policy before sending production data to a cloud model.</span>
+				</div>
+				@Alert("ok", "Read-only, enforced", "Writes, exec, attach and port-forward are refused in hangar's HTTP transport, and the agent gets no change tools for attached clusters.")
+			</div>
+			<div class="modal-foot">
+				<button class="btn" type="button" data-close>Cancel</button>
+				<button class="btn btn-primary" type="submit">
+					@Icon("plug")
+					Test and attach
+				</button>
+			</div>
+		</form>
+	</dialog>
+}

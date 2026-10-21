@@ -1,0 +1,33 @@
+# Use the data profile's Valkey (a Redis-compatible open-source fork) from a
+# workload. The password is in the Secret valkey (key password) in the data
+# namespace; 'hangar creds valkey' does not apply because Valkey has no web UI.
+#
+#   kubectl -n data apply -f valkey-client.yaml
+#   kubectl -n data logs job/valkey-client
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: valkey-client
+spec:
+  backoffLimit: 2
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: valkey-cli
+          image: docker.io/valkey/valkey:9.1.2-alpine
+          env:
+            - name: REDISCLI_AUTH          # valkey-cli reads the password from here
+              valueFrom:
+                secretKeyRef: {name: valkey, key: password}
+          command: [sh, -c]
+          args:
+            - |
+              set -e
+              valkey-cli -h valkey.data.svc PING
+              valkey-cli -h valkey.data.svc SET greeting "hello from the lab" EX 3600
+              valkey-cli -h valkey.data.svc GET greeting
+              valkey-cli -h valkey.data.svc INFO server | grep valkey_version
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {memory: 64Mi}

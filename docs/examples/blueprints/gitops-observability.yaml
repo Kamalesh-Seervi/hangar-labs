@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Kamalesh-Seervi/hangar/main/schema/v1alpha1/lab.json
+#
+# The classic platform-engineering lab: Argo CD, Argo Rollouts and Gitea for
+# GitOps, plus Prometheus, Grafana, Loki, Tempo and the OpenTelemetry
+# Collector. This is also what the AIOps anomaly detection reads from.
+# The modules request 3.4 GiB; with the nodes, plan for about 6 GiB.
+apiVersion: hangar/v1alpha1
+kind: Lab
+metadata:
+  name: dev
+  description: GitOps and observability
+spec:
+  nodes: {controlPlanes: 1, workers: 1}
+  profiles: [gitops, observability]
+  modules:
+    podinfo:
+      values:
+        replicaCount: 2

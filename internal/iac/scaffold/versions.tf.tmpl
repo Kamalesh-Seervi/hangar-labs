@@ -1,0 +1,22 @@
+terraform {
+  required_version = ">= 1.5"
+
+  required_providers {
+    kubernetes = {
+      source  = "hashicorp/kubernetes"
+      version = "~> 3.4"
+    }
+    helm = {
+      source  = "hashicorp/helm"
+      version = "~> 3.3"
+    }
+  }
+
+  # State lives in a Secret in the lab (tfstate-default-{{ .Name }} in the
+  # {{ .StateNamespace }} namespace), with locking. Backends cannot use variables.
+  backend "kubernetes" {
+    secret_suffix = {{ hcl .Name }}
+    namespace     = {{ hcl .StateNamespace }}
+    config_path   = {{ hcl .Kubeconfig }}
+  }
+}

@@ -1,0 +1,18 @@
+# Scrape the shop app's /metrics with the lab's Prometheus. hangar's
+# Prometheus picks up ServiceMonitors, PodMonitors and PrometheusRules from
+# every namespace; no extra labels are needed.
+#
+#   kubectl -n shop apply -f servicemonitor.yaml
+#   open https://prometheus.hangar.localhost:8443/targets
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: shop
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: shop
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 30s
