@@ -14,7 +14,7 @@ import (
 	restclient "k8s.io/client-go/rest"
 	k8stesting "k8s.io/client-go/testing"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
 )
 
 func svc(ns, name string, port int32) corev1.Service {

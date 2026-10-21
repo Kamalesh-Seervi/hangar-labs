@@ -15,18 +15,18 @@ import (
 
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/blueprint"
-	"github.com/Kamalesh-Seervi/hangar/internal/config"
-	"github.com/Kamalesh-Seervi/hangar/internal/container"
-	"github.com/Kamalesh-Seervi/hangar/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hangar/internal/fsutil"
-	"github.com/Kamalesh-Seervi/hangar/internal/helmx"
-	"github.com/Kamalesh-Seervi/hangar/internal/kube"
-	"github.com/Kamalesh-Seervi/hangar/internal/lab"
-	"github.com/Kamalesh-Seervi/hangar/internal/module"
-	"github.com/Kamalesh-Seervi/hangar/internal/pki"
-	"github.com/Kamalesh-Seervi/hangar/internal/provider"
-	"github.com/Kamalesh-Seervi/hangar/internal/store"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/blueprint"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/config"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/container"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/fsutil"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/helmx"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/kube"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/lab"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/module"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/pki"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/provider"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/store"
 )
 
 // ---- fakes -----------------------------------------------------------------

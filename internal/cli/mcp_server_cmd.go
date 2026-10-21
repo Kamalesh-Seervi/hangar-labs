@@ -16,10 +16,10 @@ import (
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/app"
-	"github.com/Kamalesh-Seervi/hangar/internal/config"
-	"github.com/Kamalesh-Seervi/hangar/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hangar/internal/mcphub"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/app"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/config"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/mcphub"
 )
 
 func newMCPServerCmd(st *state) *cobra.Command {

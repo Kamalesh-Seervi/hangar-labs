@@ -17,8 +17,8 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"go.uber.org/goleak"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/config"
-	"github.com/Kamalesh-Seervi/hangar/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/config"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
 )
 
 // helperEnv makes the test binary act as a stdio MCP server (see

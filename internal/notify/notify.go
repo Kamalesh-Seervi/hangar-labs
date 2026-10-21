@@ -26,10 +26,10 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/config"
-	"github.com/Kamalesh-Seervi/hangar/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hangar/internal/retry"
-	"github.com/Kamalesh-Seervi/hangar/internal/version"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/config"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/retry"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/version"
 )
 
 // Event is something worth telling people about.

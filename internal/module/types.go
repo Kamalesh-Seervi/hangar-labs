@@ -15,7 +15,7 @@ import (
 
 	"k8s.io/apimachinery/pkg/api/resource"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/blueprint"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/blueprint"
 )
 
 // API identifiers of catalog documents.

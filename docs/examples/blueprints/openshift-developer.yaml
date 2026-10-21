@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/Kamalesh-Seervi/hangar/main/schema/v1alpha1/lab.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Kamalesh-Seervi/hanger-labs/main/schema/v1alpha1/lab.json
 #
 # For OpenShift developers: OpenShift-style security context constraints and
 # Tekton (OpenShift Pipelines), GitOps with Argo CD (OpenShift GitOps), and

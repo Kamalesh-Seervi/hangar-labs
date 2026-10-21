@@ -10,8 +10,8 @@ import (
 
 	"sigs.k8s.io/yaml"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/blueprint"
-	"github.com/Kamalesh-Seervi/hangar/internal/module"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/blueprint"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/module"
 )
 
 // TestChartsTemplate renders every Helm module with `helm template` against

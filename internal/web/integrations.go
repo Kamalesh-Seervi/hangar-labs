@@ -8,10 +8,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/app"
-	"github.com/Kamalesh-Seervi/hangar/internal/config"
-	"github.com/Kamalesh-Seervi/hangar/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hangar/internal/web/views"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/app"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/config"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/web/views"
 )
 
 // testTimeout bounds a provider or channel check from the dashboard.

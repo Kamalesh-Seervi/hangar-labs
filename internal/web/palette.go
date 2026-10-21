@@ -3,10 +3,10 @@ package web
 import (
 	"net/http"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/aiops"
-	"github.com/Kamalesh-Seervi/hangar/internal/jobs"
-	"github.com/Kamalesh-Seervi/hangar/internal/lab"
-	"github.com/Kamalesh-Seervi/hangar/internal/web/views"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/aiops"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/jobs"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/lab"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/web/views"
 )
 
 // paletteItem is one command palette entry. app.js navigates to Href,

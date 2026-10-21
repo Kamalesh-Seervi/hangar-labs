@@ -9,9 +9,9 @@ import (
 
 	"golang.org/x/net/html"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/blueprint"
-	"github.com/Kamalesh-Seervi/hangar/internal/config"
-	"github.com/Kamalesh-Seervi/hangar/internal/lab"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/blueprint"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/config"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/lab"
 )
 
 // TestRenderedMarkup renders every page and form and checks what a screen

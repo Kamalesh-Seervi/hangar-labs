@@ -25,9 +25,9 @@ import (
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/google"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hangar/internal/llm"
-	"github.com/Kamalesh-Seervi/hangar/internal/llm/llmhttp"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/llm"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/llm/llmhttp"
 )
 
 // DefaultBaseURL is the Gemini API.

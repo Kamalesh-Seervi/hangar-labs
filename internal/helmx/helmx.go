@@ -32,10 +32,10 @@ import (
 	"helm.sh/helm/v4/pkg/storage/driver"
 	"k8s.io/cli-runtime/pkg/genericclioptions"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hangar/internal/fsutil"
-	"github.com/Kamalesh-Seervi/hangar/internal/kube"
-	"github.com/Kamalesh-Seervi/hangar/internal/telemetry"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/fsutil"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/kube"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/telemetry"
 )
 
 // LabelConfigHash is a release label holding the hash of the chart reference

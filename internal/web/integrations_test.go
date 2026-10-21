@@ -9,7 +9,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/config"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/config"
 )
 
 func TestIntegrationPages(t *testing.T) {

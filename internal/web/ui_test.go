@@ -17,12 +17,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/blueprint"
-	"github.com/Kamalesh-Seervi/hangar/internal/chat"
-	"github.com/Kamalesh-Seervi/hangar/internal/config"
-	"github.com/Kamalesh-Seervi/hangar/internal/jobs"
-	"github.com/Kamalesh-Seervi/hangar/internal/lab"
-	"github.com/Kamalesh-Seervi/hangar/internal/web/views"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/blueprint"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/chat"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/config"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/jobs"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/lab"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/web/views"
 )
 
 // seedLab records a lab named dev.

@@ -5,7 +5,7 @@ does and how to run it, and each was tested on a real lab. Paths below are
 relative to this directory.
 
 ```sh
-git clone https://github.com/Kamalesh-Seervi/hangar && cd hangar/docs/examples
+git clone https://github.com/Kamalesh-Seervi/hanger-labs && cd hanger-labs/docs/examples
 ```
 
 ## Lab blueprints

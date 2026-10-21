@@ -9,7 +9,7 @@ import (
 	"sigs.k8s.io/kind/pkg/apis/config/defaults"
 	"sigs.k8s.io/kind/pkg/apis/config/v1alpha4"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/provider"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/provider"
 )
 
 // DefaultNodeImage is the node image kind pins (by digest) for this release.

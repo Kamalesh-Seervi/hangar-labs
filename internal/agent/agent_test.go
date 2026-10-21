@@ -25,12 +25,12 @@ import (
 	restclient "k8s.io/client-go/rest"
 	k8stesting "k8s.io/client-go/testing"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/aiops"
-	"github.com/Kamalesh-Seervi/hangar/internal/kube"
-	"github.com/Kamalesh-Seervi/hangar/internal/llm"
-	"github.com/Kamalesh-Seervi/hangar/internal/llm/llmtest"
-	"github.com/Kamalesh-Seervi/hangar/internal/redact"
-	"github.com/Kamalesh-Seervi/hangar/internal/store"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/aiops"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/kube"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/llm"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/llm/llmtest"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/redact"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/store"
 )
 
 type resettable struct{ *meta.DefaultRESTMapper }

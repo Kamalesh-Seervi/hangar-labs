@@ -7,9 +7,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/doctor"
-	"github.com/Kamalesh-Seervi/hangar/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hangar/internal/termui"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/doctor"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/termui"
 )
 
 func newDoctorCmd(st *state) *cobra.Command {

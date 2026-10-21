@@ -13,11 +13,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/app"
-	"github.com/Kamalesh-Seervi/hangar/internal/blueprint"
-	"github.com/Kamalesh-Seervi/hangar/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hangar/internal/module"
-	"github.com/Kamalesh-Seervi/hangar/internal/termui"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/app"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/blueprint"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/module"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/termui"
 )
 
 // DefaultProfiles are suggested for new labs.

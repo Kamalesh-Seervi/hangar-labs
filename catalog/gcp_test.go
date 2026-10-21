@@ -3,9 +3,9 @@ package catalog_test
 import (
 	"testing"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/gcpemu"
-	"github.com/Kamalesh-Seervi/hangar/internal/kube"
-	"github.com/Kamalesh-Seervi/hangar/internal/module"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/gcpemu"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/kube"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/module"
 )
 
 // TestEmulatorEnvMatchesCLI keeps the emulator-env ConfigMap that workloads

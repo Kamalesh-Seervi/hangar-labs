@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/web"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/web"
 )
 
 // TestEveryCommandIsInTheDashboard keeps the CLI and the dashboard in step:

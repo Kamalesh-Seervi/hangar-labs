@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/aiops"
-	"github.com/Kamalesh-Seervi/hangar/internal/llm"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/aiops"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/llm"
 )
 
 // Report is a root-cause analysis. Evidence claims cite the tool calls that

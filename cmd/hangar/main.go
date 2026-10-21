@@ -7,7 +7,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/cli"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/cli"
 )
 
 func main() { os.Exit(run()) }

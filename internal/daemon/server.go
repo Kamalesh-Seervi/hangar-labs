@@ -20,12 +20,12 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/app"
-	"github.com/Kamalesh-Seervi/hangar/internal/config"
-	"github.com/Kamalesh-Seervi/hangar/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hangar/internal/fsutil"
-	"github.com/Kamalesh-Seervi/hangar/internal/version"
-	"github.com/Kamalesh-Seervi/hangar/internal/web"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/app"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/config"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/fsutil"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/version"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/web"
 )
 
 // Server modes.

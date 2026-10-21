@@ -19,8 +19,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/llm"
-	"github.com/Kamalesh-Seervi/hangar/internal/llm/llmhttp"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/llm"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/llm/llmhttp"
 )
 
 // DefaultBaseURL is OpenAI's API.

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
 )
 
 func TestTailFile(t *testing.T) {

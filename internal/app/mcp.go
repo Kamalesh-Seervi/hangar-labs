@@ -8,11 +8,11 @@ import (
 	"sync"
 	"unicode"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/agent"
-	"github.com/Kamalesh-Seervi/hangar/internal/config"
-	"github.com/Kamalesh-Seervi/hangar/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hangar/internal/mcphub"
-	"github.com/Kamalesh-Seervi/hangar/internal/redact"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/agent"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/config"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/mcphub"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/redact"
 )
 
 // External MCP servers: the hub that gives hangar's agent their tools, and

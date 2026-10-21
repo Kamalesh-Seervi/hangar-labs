@@ -12,7 +12,7 @@ const (
 const DefaultFile = "hangar.yaml"
 
 // SchemaURL is advertised to editors through a yaml-language-server modeline.
-const SchemaURL = "https://raw.githubusercontent.com/Kamalesh-Seervi/hangar/main/schema/v1alpha1/lab.json"
+const SchemaURL = "https://raw.githubusercontent.com/Kamalesh-Seervi/hanger-labs/main/schema/v1alpha1/lab.json"
 
 // Provider creates and runs the lab's Kubernetes cluster.
 type Provider string

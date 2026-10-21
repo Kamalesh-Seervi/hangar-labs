@@ -7,7 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/config"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/config"
 )
 
 // MaxLogBytes is the size at which the launchd log is rotated.

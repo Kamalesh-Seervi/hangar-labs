@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/container"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/container"
 )
 
 func (c *fakeCluster) setSkew(d time.Duration) {

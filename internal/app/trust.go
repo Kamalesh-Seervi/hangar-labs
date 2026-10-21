@@ -5,7 +5,7 @@ import (
 	"crypto/x509"
 	"time"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/pki"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/pki"
 )
 
 // TrustStatus describes hangar's certificate authority and whether this

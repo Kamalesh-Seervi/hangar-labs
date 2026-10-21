@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
 )
 
 func TestOSRunSuccessAndExitError(t *testing.T) {

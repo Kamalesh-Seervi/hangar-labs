@@ -20,9 +20,9 @@ import (
 
 	"sigs.k8s.io/yaml"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hangar/internal/fsutil"
-	"github.com/Kamalesh-Seervi/hangar/internal/telemetry"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/fsutil"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/telemetry"
 )
 
 // DefaultUIAddress is where the dashboard listens ("HANG" on a phone keypad).

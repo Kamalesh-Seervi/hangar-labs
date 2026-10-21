@@ -9,10 +9,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/agent"
-	"github.com/Kamalesh-Seervi/hangar/internal/aiops"
-	"github.com/Kamalesh-Seervi/hangar/internal/config"
-	"github.com/Kamalesh-Seervi/hangar/internal/notify"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/agent"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/aiops"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/config"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/notify"
 )
 
 // notifyBudget bounds notification delivery for one scan or analysis.

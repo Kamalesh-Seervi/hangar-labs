@@ -7,7 +7,7 @@ hangar is pre-1.0: only the latest release receives security fixes.
 ## Reporting a vulnerability
 
 Please report vulnerabilities **privately** through GitHub's
-[private vulnerability reporting](https://github.com/Kamalesh-Seervi/hangar/security/advisories/new).
+[private vulnerability reporting](https://github.com/Kamalesh-Seervi/hanger-labs/security/advisories/new).
 Don't open a public issue.
 
 Include the hangar version (`hangar version`), your OS, the impact, and

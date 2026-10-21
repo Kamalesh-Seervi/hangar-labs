@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/container"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/container"
 )
 
 // ClockSkewTolerance is how far a lab's clock may differ from this machine's

@@ -6,9 +6,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/config"
-	"github.com/Kamalesh-Seervi/hangar/internal/jobs"
-	"github.com/Kamalesh-Seervi/hangar/internal/telemetry"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/config"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/jobs"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/telemetry"
 )
 
 func newTestApp(t *testing.T) *App {

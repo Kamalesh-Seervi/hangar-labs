@@ -7,11 +7,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/aiops"
-	"github.com/Kamalesh-Seervi/hangar/internal/jobs"
-	"github.com/Kamalesh-Seervi/hangar/internal/lab"
-	"github.com/Kamalesh-Seervi/hangar/internal/llm/providers"
-	"github.com/Kamalesh-Seervi/hangar/internal/web/views"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/aiops"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/jobs"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/lab"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/llm/providers"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/web/views"
 )
 
 // overviewPage is mission control: labs, problems, jobs and integrations

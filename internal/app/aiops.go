@@ -5,16 +5,16 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/agent"
-	"github.com/Kamalesh-Seervi/hangar/internal/aiops"
-	"github.com/Kamalesh-Seervi/hangar/internal/aiops/signals"
-	"github.com/Kamalesh-Seervi/hangar/internal/config"
-	"github.com/Kamalesh-Seervi/hangar/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hangar/internal/kube"
-	"github.com/Kamalesh-Seervi/hangar/internal/lab"
-	"github.com/Kamalesh-Seervi/hangar/internal/llm"
-	"github.com/Kamalesh-Seervi/hangar/internal/llm/providers"
-	"github.com/Kamalesh-Seervi/hangar/internal/redact"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/agent"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/aiops"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/aiops/signals"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/config"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/kube"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/lab"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/llm"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/llm/providers"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/redact"
 )
 
 // AITarget is a cluster AIOps works on: a lab (read-write with approvals)

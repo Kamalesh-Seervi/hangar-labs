@@ -192,5 +192,5 @@ hangar jobs logs <id>    # for a failed up, from 'hangar jobs list'
 ```
 
 Open an issue at
-<https://github.com/Kamalesh-Seervi/hangar/issues>. Report security problems
+<https://github.com/Kamalesh-Seervi/hanger-labs/issues>. Report security problems
 privately instead; see [SECURITY.md](../SECURITY.md).

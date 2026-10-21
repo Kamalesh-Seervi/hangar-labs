@@ -13,14 +13,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/agent"
-	"github.com/Kamalesh-Seervi/hangar/internal/aiops"
-	"github.com/Kamalesh-Seervi/hangar/internal/app"
-	"github.com/Kamalesh-Seervi/hangar/internal/blueprint"
-	"github.com/Kamalesh-Seervi/hangar/internal/config"
-	"github.com/Kamalesh-Seervi/hangar/internal/execx"
-	"github.com/Kamalesh-Seervi/hangar/internal/jobs"
-	"github.com/Kamalesh-Seervi/hangar/internal/lab"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/agent"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/aiops"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/app"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/blueprint"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/config"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/execx"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/jobs"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/lab"
 )
 
 const testAddr = "127.0.0.1:4264"

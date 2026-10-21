@@ -9,9 +9,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hangar/internal/execx"
-	"github.com/Kamalesh-Seervi/hangar/internal/fsutil"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/execx"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/fsutil"
 )
 
 // systemd runs hangar as a systemd user service.
@@ -29,7 +29,7 @@ func Unit(spec Spec) []byte {
 	var b strings.Builder
 	b.WriteString(`[Unit]
 Description=hangar - a flight simulator for DevOps
-Documentation=https://github.com/Kamalesh-Seervi/hangar
+Documentation=https://github.com/Kamalesh-Seervi/hanger-labs
 StartLimitIntervalSec=0
 
 [Service]

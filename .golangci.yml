@@ -77,4 +77,4 @@ formatters:
   settings:
     goimports:
       local-prefixes:
-        - github.com/Kamalesh-Seervi/hangar
+        - github.com/Kamalesh-Seervi/hanger-labs

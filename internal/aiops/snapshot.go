@@ -21,7 +21,7 @@ import (
 	"k8s.io/client-go/dynamic"
 	"k8s.io/client-go/kubernetes"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/kube"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/kube"
 )
 
 // Snapshot is a point-in-time view of the objects detection needs. Secrets

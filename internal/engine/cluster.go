@@ -8,8 +8,8 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/helmx"
-	"github.com/Kamalesh-Seervi/hangar/internal/kube"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/helmx"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/kube"
 )
 
 // kubeCluster implements Cluster with client-go and the Helm SDK.

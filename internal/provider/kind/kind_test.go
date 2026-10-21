@@ -8,11 +8,11 @@ import (
 
 	"sigs.k8s.io/kind/pkg/apis/config/v1alpha4"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/container"
-	"github.com/Kamalesh-Seervi/hangar/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hangar/internal/execx"
-	"github.com/Kamalesh-Seervi/hangar/internal/provider"
-	"github.com/Kamalesh-Seervi/hangar/internal/telemetry"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/container"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/execx"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/provider"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/telemetry"
 )
 
 func spec() provider.ClusterSpec {

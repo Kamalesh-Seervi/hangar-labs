@@ -9,7 +9,7 @@ import (
 
 	kindlog "sigs.k8s.io/kind/pkg/log"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/provider"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/provider"
 )
 
 // logger adapts kind's logger: user-facing status lines become progress

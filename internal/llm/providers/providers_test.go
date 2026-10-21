@@ -5,11 +5,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/config"
-	"github.com/Kamalesh-Seervi/hangar/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hangar/internal/llm/anthropic"
-	"github.com/Kamalesh-Seervi/hangar/internal/llm/gemini"
-	"github.com/Kamalesh-Seervi/hangar/internal/llm/openai"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/config"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/llm/anthropic"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/llm/gemini"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/llm/openai"
 )
 
 type secrets map[string]string

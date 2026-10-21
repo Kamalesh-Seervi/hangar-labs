@@ -9,8 +9,8 @@ import (
 	"reflect"
 	"runtime"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hangar/internal/fsutil"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/fsutil"
 )
 
 // MCPClientNames are the MCP clients hangar writes configuration for.

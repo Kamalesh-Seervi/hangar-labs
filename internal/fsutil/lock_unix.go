@@ -12,7 +12,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
 )
 
 // FileLock is an exclusive advisory lock backed by flock(2). It coordinates

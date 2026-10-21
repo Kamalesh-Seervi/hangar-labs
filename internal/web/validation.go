@@ -7,7 +7,7 @@ import (
 
 	yaml "go.yaml.in/yaml/v3"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/web/views"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/web/views"
 )
 
 var (

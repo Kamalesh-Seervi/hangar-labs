@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/Kamalesh-Seervi/hangar/main/schema/v1alpha1/lab.json",
+  "$id": "https://raw.githubusercontent.com/Kamalesh-Seervi/hanger-labs/main/schema/v1alpha1/lab.json",
   "$defs": {
     "Budget": {
       "properties": {

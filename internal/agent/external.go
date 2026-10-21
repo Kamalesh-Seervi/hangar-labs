@@ -12,9 +12,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/llm"
-	"github.com/Kamalesh-Seervi/hangar/internal/mcphub"
-	"github.com/Kamalesh-Seervi/hangar/internal/redact"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/llm"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/mcphub"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/redact"
 )
 
 // ExternalCaller calls the tools of external MCP servers; *mcphub.Hub

@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/config"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/config"
 )
 
 var opened = Event{

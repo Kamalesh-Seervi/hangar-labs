@@ -11,7 +11,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/aiops/signals"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/aiops/signals"
 )
 
 type fakeLogs struct {

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/execx"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/execx"
 )
 
 // fakeKeychain emulates the macOS `security` and Linux `secret-tool`

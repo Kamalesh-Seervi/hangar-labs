@@ -6,7 +6,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
 )
 
 // GetSetting returns the value stored under key, or a KindNotFound error.

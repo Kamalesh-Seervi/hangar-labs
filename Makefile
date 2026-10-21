@@ -2,7 +2,7 @@ SHELL := /usr/bin/env bash -o pipefail
 .DEFAULT_GOAL := help
 
 GO ?= go
-PKG := github.com/Kamalesh-Seervi/hangar
+PKG := github.com/Kamalesh-Seervi/hanger-labs
 BIN_DIR := bin
 
 GOLANGCI_LINT_VERSION ?= v2.14.0

@@ -55,7 +55,7 @@ Endpoints
 ```sh
 brew install Kamalesh-Seervi/tap/hangar   # from the first release
 # or, from source (Go 1.26+):
-go install github.com/Kamalesh-Seervi/hangar/cmd/hangar@latest
+go install github.com/Kamalesh-Seervi/hanger-labs/cmd/hangar@latest
 ```
 
 Requirements:

@@ -9,7 +9,7 @@ YAML extension.
 ## Complete example
 
 ```yaml
-# yaml-language-server: $schema=https://raw.githubusercontent.com/Kamalesh-Seervi/hangar/main/schema/v1alpha1/lab.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Kamalesh-Seervi/hanger-labs/main/schema/v1alpha1/lab.json
 apiVersion: hangar/v1alpha1
 kind: Lab
 metadata:

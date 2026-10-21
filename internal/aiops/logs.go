@@ -10,9 +10,9 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/aiops/logmine"
-	"github.com/Kamalesh-Seervi/hangar/internal/aiops/signals"
-	"github.com/Kamalesh-Seervi/hangar/internal/redact"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/aiops/logmine"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/aiops/signals"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/redact"
 )
 
 // LogSource reads container logs.

@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/mcphub"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/mcphub"
 )
 
 // fakeCaller stands in for an MCP hub.

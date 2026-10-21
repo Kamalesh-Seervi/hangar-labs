@@ -8,8 +8,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/Kamalesh-Seervi/hangar/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hangar/internal/llm"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hanger-labs/internal/llm"
 )
 
 // Step is one scripted reply: a fixed response, an error, or a function of
