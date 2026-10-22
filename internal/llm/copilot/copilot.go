@@ -18,8 +18,8 @@ import (
 	sdk "github.com/github/copilot-sdk/go"
 	"github.com/github/copilot-sdk/go/rpc"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/llm"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/llm"
 )
 
 // Options configure the provider.

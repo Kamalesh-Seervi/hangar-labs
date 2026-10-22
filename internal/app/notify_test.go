@@ -12,10 +12,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/agent"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/aiops"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/config"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/telemetry"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/agent"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/aiops"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/config"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/telemetry"
 )
 
 type hook struct {

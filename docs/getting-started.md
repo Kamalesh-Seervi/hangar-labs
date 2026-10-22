@@ -24,7 +24,7 @@ podman machine start
 ```sh
 brew install Kamalesh-Seervi/tap/hangar          # from the first release
 # or from source, with Go 1.26+:
-go install github.com/Kamalesh-Seervi/hanger-labs/cmd/hangar@latest
+go install github.com/Kamalesh-Seervi/hangar-labs/cmd/hangar@latest
 ```
 
 Shell completion comes with the Homebrew package. Otherwise generate it with

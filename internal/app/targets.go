@@ -8,9 +8,9 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/tools/clientcmd"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/config"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/kube"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/config"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/kube"
 )
 
 // AttachInput describes a cluster to attach.

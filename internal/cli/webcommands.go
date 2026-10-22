@@ -6,7 +6,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/web"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/web"
 )
 
 // webCommands describes the CLI for the dashboard's console (validation

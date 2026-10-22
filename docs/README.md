@@ -21,7 +21,7 @@ New here? Start with **[Getting started](getting-started.md)**, then read
 
 | Guide | Profile | What you get |
 |---|---|---|
-| [GitOps](guides/gitops.md) | `gitops` | Argo CD, Argo Rollouts and Gitea |
+| [GitOps](guides/gitops.md) | `gitops` | Argo CD, Argo Rollouts, and Gitea or your GitHub |
 | [Observability](guides/observability.md) | `observability` | Prometheus, Grafana, Loki, Tempo, OpenTelemetry |
 | [Cloud Run and GCP](guides/cloud-run-and-gcp.md) | `gcp` | Cloud Run on Knative, GCP emulators |
 | [Databases](guides/databases.md) | `data` | PostgreSQL on CloudNativePG, Valkey, pgweb |

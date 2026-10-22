@@ -6,7 +6,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/gcpemu"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/gcpemu"
 )
 
 func newGCPCmd(st *state) *cobra.Command {

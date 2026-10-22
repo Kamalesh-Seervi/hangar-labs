@@ -94,6 +94,18 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .choice .desc { color: var(--muted); font-size: 12px; margin-top: 3px; }
 .choice:has(input:checked) { border-color: var(--accent-line); background: linear-gradient(180deg, var(--accent-soft), transparent); box-shadow: 0 0 0 1px var(--accent-line) inset; }
 .choice:has(input:disabled) { opacity: 0.6; cursor: not-allowed; }
+.choice .title { flex-wrap: wrap; min-width: 0; overflow-wrap: anywhere; }
+.choice .desc { overflow-wrap: anywhere; }
+/* Long lists (dozens of kubeconfig contexts): one column that scrolls on its own. */
+.choices.picker { grid-template-columns: minmax(0, 1fr); gap: 6px; max-height: min(44vh, 380px); overflow-y: auto; overscroll-behavior: contain; padding: 2px 6px 2px 2px; margin-top: 8px; }
+.choices.picker .choice { padding: 9px 12px 9px 38px; }
+.choices.picker .choice input { top: 11px; }
+.field > .filter-input { max-width: none; }
+/* Show only the fields of the chosen option (the GitHub details of a new
+   lab, a token or a variable for a Git host). */
+.git-source:not(:has(input[name="git"][value="github"]:checked)) .git-github,
+#git-form:has(input[name="mode"][value="env"]:checked) .git-token,
+#git-form:has(input[name="mode"][value="token"]:checked) .git-env { display: none; }
 
 /* Segmented control */
 .segmented { display: inline-flex; padding: 2px; border-radius: var(--radius-s); background: var(--s2); border: 1px solid var(--line-2); gap: 2px; }

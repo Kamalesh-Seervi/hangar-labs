@@ -10,15 +10,15 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/aiops"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/app"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/blueprint"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/engine"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/jobs"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/lab"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/module"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/web/views"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/aiops"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/app"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/blueprint"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/engine"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/jobs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/lab"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/module"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/web/views"
 )
 
 // labCards summarizes labs from their records (no cluster calls, so the
@@ -359,13 +359,13 @@ func (s *Server) planLab(w http.ResponseWriter, r *http.Request) {
 	}
 	v.Changes, v.Warnings = plan.HasChanges(), plan.Warnings
 	v.CPU, v.Memory = views.CPU(plan.CPUMillis), views.Bytes(plan.MemoryBytes)
-	counts := map[engine.ActionKind]int{}
 	for _, a := range plan.Actions {
 		v.Actions = append(v.Actions, views.PlanAction{Kind: string(a.Kind), Target: a.Target, Reason: a.Reason})
-		counts[a.Kind]++
 	}
-	v.Summary = fmt.Sprintf("%d to install, %d to upgrade, %d to repair, %d to remove; %d unchanged",
-		counts[engine.ActionInstall], counts[engine.ActionUpgrade], counts[engine.ActionRepair], counts[engine.ActionRemove], len(plan.Unchanged))
+	for _, name := range sortedKeys(plan.Skipped) {
+		v.Actions = append(v.Actions, views.PlanAction{Kind: "skip", Target: name, Reason: plan.Skipped[name]})
+	}
+	v.Summary = engine.PlanSummary(plan)
 	render()
 }
 
@@ -515,6 +515,8 @@ type wizardInput struct {
 	Name, Description, Provider, Domain, Dir    string
 	Workers, ControlPlanes, HTTPPort, HTTPSPort int
 	Profiles, Modules                           []string
+	Git, GitURL                                 string
+	GitRepos                                    []string
 }
 
 func readWizard(r *http.Request) wizardInput {
@@ -528,6 +530,8 @@ func readWizard(r *http.Request) wizardInput {
 		Domain: strings.TrimSpace(r.PostFormValue("domain")), Dir: strings.TrimSpace(r.PostFormValue("dir")),
 		Workers: atoi("workers"), ControlPlanes: atoi("controlPlanes"), HTTPPort: atoi("httpPort"), HTTPSPort: atoi("httpsPort"),
 		Profiles: r.PostForm["profiles"], Modules: r.PostForm["modules"],
+		Git: r.PostFormValue("git"), GitURL: strings.TrimSpace(r.PostFormValue("gitURL")),
+		GitRepos: strings.FieldsFunc(r.PostFormValue("gitRepos"), func(c rune) bool { return c == '\n' || c == '\r' || c == ',' || c == ' ' || c == '\t' }),
 	}
 }
 
@@ -535,6 +539,7 @@ func (s *Server) wizardView(ctx context.Context, in wizardInput) views.WizardVie
 	v := views.WizardView{
 		Name: in.Name, Description: in.Description, Provider: in.Provider, Domain: in.Domain, Dir: in.Dir,
 		Workers: in.Workers, ControlPlanes: in.ControlPlanes, HTTPPort: in.HTTPPort, HTTPSPort: in.HTTPSPort,
+		Git: in.Git, GitURL: in.GitURL, GitRepos: strings.Join(in.GitRepos, "\n"),
 	}
 	cat, err := s.app.Catalog()
 	if err != nil {
@@ -591,6 +596,7 @@ func (s *Server) wizardLab(in wizardInput) (blueprint.Lab, app.BlueprintEstimate
 		Name: name, Description: in.Description, Provider: blueprint.Provider(in.Provider), Profiles: profiles,
 		ControlPlanes: in.ControlPlanes, Workers: in.Workers, WorkersSet: true, Domain: in.Domain,
 		HTTPPort: in.HTTPPort, HTTPSPort: in.HTTPSPort, Modules: mods,
+		Git: blueprint.Git{Provider: blueprint.GitProvider(in.Git), URL: in.GitURL, Repos: in.GitRepos},
 	})
 }
 

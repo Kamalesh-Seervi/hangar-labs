@@ -7,7 +7,7 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/errdefs"
 )
 
 var errTransient = errdefs.New(errdefs.KindUnavailable, "api server busy")

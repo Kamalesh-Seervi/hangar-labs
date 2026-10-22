@@ -48,9 +48,10 @@ changes the server's name in the client's configuration.
 ## What clients get
 
 - **Tools**: the same read tools as the agent (`describe`, `logs`,
-  `log_patterns`, `events`, `recent_changes`, `topology`, `promql`, `logql`,
-  `search_runbooks`, `list_problems`, …). For labs, the change tools too,
-  but they file proposals instead of acting: you still run
+  `log_patterns`, `events`, `recent_changes`, `gitops_changes`, `topology`,
+  `promql`, `logql`, `search_runbooks`, `list_problems`, …). For labs, the
+  change tools too (including `propose_pull_request`), but they file
+  proposals instead of acting: you still run
   `hangar approve` (or click Approve in the dashboard).
 - **Resources**: the current problems and hangar's runbooks.
 - **A prompt**, `investigate_problem`, that walks the assistant through a

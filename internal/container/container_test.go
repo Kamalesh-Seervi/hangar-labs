@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/execx"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/execx"
 )
 
 // Fixtures below mirror real CLI output (docker 28, colima 0.8, podman 5.8).

@@ -26,10 +26,10 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/config"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/retry"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/version"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/config"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/retry"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/version"
 )
 
 // ToolInfo describes a tool of an external server.

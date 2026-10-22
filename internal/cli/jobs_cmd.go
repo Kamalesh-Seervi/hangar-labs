@@ -8,9 +8,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/jobs"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/termui"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/jobs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/termui"
 )
 
 func newJobsCmd(st *state) *cobra.Command {

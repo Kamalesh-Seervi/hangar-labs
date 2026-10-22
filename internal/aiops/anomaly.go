@@ -12,8 +12,8 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/aiops/signals"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/aiops/stats"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/aiops/signals"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/aiops/stats"
 )
 
 // MetricSource runs PromQL range queries (a Prometheus in the target).

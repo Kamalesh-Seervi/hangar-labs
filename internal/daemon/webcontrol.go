@@ -3,7 +3,7 @@ package daemon
 import (
 	"context"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/web"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/web"
 )
 
 // webControl gives the dashboard the service controls of the CLI.

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/catalog"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/module"
+	"github.com/Kamalesh-Seervi/hangar-labs/catalog"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/module"
 )
 
 func TestDocsGeneration(t *testing.T) {

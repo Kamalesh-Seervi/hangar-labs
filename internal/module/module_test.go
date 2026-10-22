@@ -14,8 +14,8 @@ import (
 	"testing/fstest"
 	"time"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/blueprint"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/blueprint"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/errdefs"
 )
 
 func moduleYAML(name, deps string, extra string) string {
@@ -358,5 +358,30 @@ func TestDerivedSecrets(t *testing.T) {
 		if _, err := f("x"); !errdefs.Is(err, errdefs.KindFailedPrecondition) {
 			t.Errorf("without a seed: %v", err)
 		}
+	}
+}
+
+func TestResolveGitHubLeavesGiteaOut(t *testing.T) {
+	t.Parallel()
+	fsys := testCatalog()
+	fsys["modules/gitea/module.yaml"] = &fstest.MapFile{Data: []byte(moduleYAML("gitea", "gateway", helmSpec))}
+	fsys["modules/gitea/values.yaml"] = &fstest.MapFile{Data: []byte("{}\n")}
+	fsys["profiles/gitops.yaml"] = &fstest.MapFile{Data: []byte("apiVersion: hangar/v1alpha1\nkind: Profile\nmetadata: {name: gitops, title: GitOps, description: gitops}\nspec: {modules: [rollouts, gitea]}\n")}
+	c := mustLoad(t, fsys)
+
+	lab := blueprint.New("dev", "gitops")
+	if sel, err := c.Resolve(&lab); err != nil || !sel.Has("gitea") || len(sel.Skipped) != 0 {
+		t.Fatalf("gitea lab = %v, %v", sel, err)
+	}
+	lab.Spec.Git = blueprint.Git{Provider: blueprint.GitGitHub, URL: "https://github.example.com", Repos: []string{"platform/deploy"}}
+	sel, err := c.Resolve(&lab)
+	if err != nil || sel.Has("gitea") || !sel.Has("argocd") || sel.Skipped["gitea"] != "repositories are on github.example.com" || len(sel.Warnings) != 0 {
+		t.Fatalf("github lab = %v (skipped %v, warnings %v), %v", sel.Names(), sel.Skipped, sel.Warnings, err)
+	}
+	// An explicit opt-in keeps Gitea next to GitHub.
+	on := true
+	lab.Spec.Modules = map[string]blueprint.ModuleConfig{"gitea": {Enabled: &on}}
+	if sel, err := c.Resolve(&lab); err != nil || !sel.Has("gitea") || len(sel.Skipped) != 0 {
+		t.Fatalf("enabled gitea = %v, %v", sel, err)
 	}
 }

@@ -13,8 +13,8 @@ import (
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"sigs.k8s.io/yaml"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/cloudrun"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/cloudrun"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/errdefs"
 )
 
 func newCloudRunCmd(st *state) *cobra.Command {

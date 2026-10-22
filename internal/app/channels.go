@@ -5,9 +5,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/config"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/notify"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/config"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/notify"
 )
 
 // ChannelInput describes a change to a notification channel. Unless Replace

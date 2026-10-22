@@ -20,9 +20,10 @@ import (
 
 	"sigs.k8s.io/yaml"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/fsutil"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/telemetry"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/fsutil"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/githost"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/telemetry"
 )
 
 // DefaultUIAddress is where the dashboard listens ("HANG" on a phone keypad).
@@ -36,6 +37,26 @@ type Config struct {
 	Targets map[string]TargetConfig `json:"targets,omitempty"`
 	Notify  NotifyConfig            `json:"notify,omitzero"`
 	MCP     MCPConfig               `json:"mcp,omitzero"`
+	Git     GitConfig               `json:"git,omitzero"`
+}
+
+// GitConfig holds the GitHub hosts hangar reads repositories from: github.com
+// and GitHub Enterprise Server.
+type GitConfig struct {
+	// Hosts maps a host name ("github.com", "github.example.com") to its
+	// settings.
+	Hosts map[string]GitHostConfig `json:"hosts,omitempty"`
+}
+
+// GitHostConfig configures one GitHub host.
+type GitHostConfig struct {
+	// TokenRef points at an access token: "keychain:<name>" or "env:<VAR>".
+	// Without one, hangar uses the GitHub CLI's login for the host
+	// (gh auth token), if there is one.
+	TokenRef string `json:"tokenRef,omitempty"`
+	// APIURL overrides the REST API base (https://api.github.com for
+	// github.com, https://<host>/api/v3 for GitHub Enterprise Server).
+	APIURL string `json:"apiURL,omitempty"`
 }
 
 // NotifyConfig sends problem notifications to chat tools and the desktop.
@@ -427,7 +448,34 @@ func (c Config) Validate() error {
 	for _, name := range sortedKeys(c.MCP.Servers) {
 		validateMCPServer("mcp.servers."+name, name, c.MCP.Servers[name], addf)
 	}
+	for _, host := range sortedKeys(c.Git.Hosts) {
+		h := c.Git.Hosts[host]
+		field := "git.hosts." + host
+		if !githost.ValidHost(host) {
+			addf("%s: must be a lowercase host name such as github.com or github.example.com", field)
+		}
+		if _, _, err := ParseSecretRef(h.TokenRef); err != nil {
+			addf("%s.tokenRef: %w", field, err)
+		}
+		if h.APIURL != "" {
+			u, err := url.Parse(h.APIURL)
+			switch {
+			case err != nil || u.Host == "" || (u.Scheme != "https" && u.Scheme != "http"):
+				addf("%s.apiURL: %q must be an absolute https URL", field, h.APIURL)
+			case u.Scheme == "http" && !isLoopbackHost(u.Hostname()):
+				addf("%s.apiURL: %q must use https (plain http is only accepted on loopback)", field, h.APIURL)
+			}
+		}
+	}
 	return errors.Join(errs...)
+}
+
+func isLoopbackHost(h string) bool {
+	if h == "localhost" {
+		return true
+	}
+	ip := net.ParseIP(h)
+	return ip != nil && ip.IsLoopback()
 }
 
 // reservedHeaders are set by the MCP transport itself.

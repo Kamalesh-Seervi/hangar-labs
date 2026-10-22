@@ -14,13 +14,13 @@ import (
 
 	"github.com/a-h/templ"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/config"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/doctor"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/jobs"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/lab"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/version"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/web/views"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/config"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/doctor"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/jobs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/lab"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/version"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/web/views"
 )
 
 /* ---------- Jobs ---------- */

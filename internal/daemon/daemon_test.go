@@ -13,10 +13,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/app"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/config"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/execx"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/app"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/config"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/execx"
 )
 
 var testSpec = Spec{

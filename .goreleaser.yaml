@@ -20,9 +20,9 @@ builds:
       - -trimpath
     ldflags:
       - -s -w
-      - -X github.com/Kamalesh-Seervi/hanger-labs/internal/version.version={{ .Version }}
-      - -X github.com/Kamalesh-Seervi/hanger-labs/internal/version.commit={{ .FullCommit }}
-      - -X github.com/Kamalesh-Seervi/hanger-labs/internal/version.date={{ .CommitDate }}
+      - -X github.com/Kamalesh-Seervi/hangar-labs/internal/version.version={{ .Version }}
+      - -X github.com/Kamalesh-Seervi/hangar-labs/internal/version.commit={{ .FullCommit }}
+      - -X github.com/Kamalesh-Seervi/hangar-labs/internal/version.date={{ .CommitDate }}
     mod_timestamp: "{{ .CommitTimestamp }}"
 
 archives:
@@ -72,7 +72,7 @@ homebrew_casks:
       name: homebrew-tap
       token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
     directory: Casks
-    homepage: https://github.com/Kamalesh-Seervi/hanger-labs
+    homepage: https://github.com/Kamalesh-Seervi/hangar-labs
     description: "Flight simulator for DevOps: a production-style DevOps lab on your laptop"
     license: Apache-2.0
     commit_msg_template: "chore: update {{ .ProjectName }} cask to {{ .Tag }}"
@@ -96,13 +96,13 @@ homebrew_casks:
 release:
   github:
     owner: Kamalesh-Seervi
-    name: hanger-labs
+    name: hangar-labs
   prerelease: auto
   footer: |
     **Verify this release** (cosign keyless, GitHub OIDC):
     ```sh
     cosign verify-blob --bundle checksums.txt.sigstore.json \
-      --certificate-identity-regexp 'https://github.com/Kamalesh-Seervi/hanger-labs/.github/workflows/release.yml@refs/tags/.*' \
+      --certificate-identity-regexp 'https://github.com/Kamalesh-Seervi/hangar-labs/.github/workflows/release.yml@refs/tags/.*' \
       --certificate-oidc-issuer https://token.actions.githubusercontent.com checksums.txt
     sha256sum --ignore-missing -c checksums.txt
     ```

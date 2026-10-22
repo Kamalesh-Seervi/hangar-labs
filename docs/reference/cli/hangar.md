@@ -48,6 +48,7 @@ Exit codes:
 * [hangar doctor](hangar_doctor.md)	 - Check that this machine can run hangar labs
 * [hangar down](hangar_down.md)	 - Stop the lab's cluster to free CPU and memory (data is kept)
 * [hangar gcp](hangar_gcp.md)	 - Use the gcp profile's Pub/Sub, Firestore, Spanner, Cloud Storage and BigQuery emulators
+* [hangar git](hangar_git.md)	 - Connect GitHub or GitHub Enterprise Server for GitOps labs and the AI agent
 * [hangar iac](hangar_iac.md)	 - Infrastructure as code against the lab (OpenTofu, Terraform)
 * [hangar init](hangar_init.md)	 - Create a hangar.yaml lab blueprint
 * [hangar investigate](hangar_investigate.md)	 - Find a problem's root cause with the AI agent

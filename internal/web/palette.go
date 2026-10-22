@@ -3,10 +3,10 @@ package web
 import (
 	"net/http"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/aiops"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/jobs"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/lab"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/web/views"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/aiops"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/jobs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/lab"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/web/views"
 )
 
 // paletteItem is one command palette entry. app.js navigates to Href,
@@ -32,6 +32,7 @@ var paletteActions = []paletteItem{
 	{Title: "Ask the AI agent", Icon: "sparkles", Href: "/ask", Keywords: "chat question troubleshoot"},
 	{Title: "Add an AI provider", Icon: "bot", Href: "/settings/ai", Keywords: "copilot claude gemini ollama openai model"},
 	{Title: "Attach a cluster", Icon: "network", Href: "/settings/clusters", Keywords: "kubeconfig context openshift gke"},
+	{Title: "Connect GitHub", Icon: "git-branch", Href: "/settings/git", Keywords: "github enterprise token gitops argo repositories pull request"},
 	{Title: "Add an MCP server", Icon: "plug", Href: "/mcp", Keywords: "github grafana dynatrace tools"},
 	{Title: "Use hangar from VS Code, Claude or Cursor", Icon: "plug", Href: "/mcp?tab=clients", Keywords: "mcp client config editor"},
 	{Title: "Add a notification channel", Icon: "bell", Href: "/settings/notifications", Keywords: "slack teams chat webhook"},

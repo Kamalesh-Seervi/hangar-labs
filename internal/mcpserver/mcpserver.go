@@ -15,8 +15,8 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/agent"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/aiops"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/agent"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/aiops"
 )
 
 // Options configure a server for one target.

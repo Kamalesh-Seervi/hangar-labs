@@ -162,14 +162,17 @@ meter.meter::-webkit-meter-even-less-good-value { background: var(--bad); border
 /* Overlays: <dialog class="modal|drawer"> */
 dialog { color: var(--text); }
 dialog::backdrop { background: rgba(3, 6, 10, 0.62); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
-.modal { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 64px); padding: 0; border: 0; border-radius: var(--radius-l); background: var(--s2); box-shadow: var(--shadow-pop); overflow: hidden; }
+.modal { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 64px); max-height: calc(100dvh - 64px); padding: 0; border: 0; border-radius: var(--radius-l); background: var(--s2); box-shadow: var(--shadow-pop); overflow: hidden; }
 .modal.wide { width: min(880px, calc(100vw - 32px)); }
 .modal[open] { animation: fade-in 0.18s var(--ease); display: flex; flex-direction: column; }
-.modal-head { display: flex; align-items: center; gap: 10px; padding: 16px 18px; border-bottom: 1px solid var(--line); }
+/* A form often wraps the head, body and foot. It has to pass the dialog's
+   height limit on, or the body grows past the screen instead of scrolling. */
+.modal > form, .drawer > form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.modal-head { display: flex; flex: none; align-items: center; gap: 10px; padding: 16px 18px; border-bottom: 1px solid var(--line); }
 .modal-head h2 { flex: 1; font-size: 15px; }
-.modal-body { padding: 18px; overflow: auto; }
-.modal-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 13px 18px; border-top: 1px solid var(--line); background: var(--s1); }
-.drawer { margin: 0 0 0 auto; height: 100vh; max-height: 100vh; width: min(620px, 100vw); padding: 0; border: 0; border-left: 1px solid var(--line-2); background: var(--s2); box-shadow: var(--shadow-pop); }
+.modal-body { flex: 1 1 auto; min-height: 0; padding: 18px; overflow: auto; overscroll-behavior: contain; }
+.modal-foot { display: flex; flex: none; justify-content: flex-end; gap: 8px; padding: 13px 18px; border-top: 1px solid var(--line); background: var(--s1); }
+.drawer { margin: 0 0 0 auto; height: 100vh; max-height: 100vh; height: 100dvh; max-height: 100dvh; width: min(620px, 100vw); padding: 0; border: 0; border-left: 1px solid var(--line-2); background: var(--s2); box-shadow: var(--shadow-pop); }
 .drawer[open] { animation: slide-in 0.2s var(--ease); display: flex; flex-direction: column; }
 .drawer .modal-body { flex: 1; }
 
@@ -192,6 +195,7 @@ dialog::backdrop { background: rgba(3, 6, 10, 0.62); backdrop-filter: blur(3px);
 .menu > summary::-webkit-details-marker { display: none; }
 .menu-pop {
   position: absolute; right: 0; top: calc(100% + 6px); z-index: 50; min-width: 220px; padding: 6px;
+  max-height: min(70vh, 560px); overflow: hidden auto; overscroll-behavior: contain;
   background: var(--s2); border: 1px solid var(--line-2); border-radius: var(--radius); box-shadow: var(--shadow-pop); animation: fade-in 0.14s var(--ease);
 }
 .menu-pop.left { left: 0; right: auto; }

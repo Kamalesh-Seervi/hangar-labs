@@ -1,15 +1,18 @@
 package web
 
 import (
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync/atomic"
 	"testing"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/config"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/config"
 )
 
 func TestIntegrationPages(t *testing.T) {
@@ -147,4 +150,44 @@ func TestProviderForms(t *testing.T) {
 	if len(a.Config().Targets) != 0 {
 		t.Fatal("a failed attach must not save the target")
 	}
+}
+
+// TestAttachFormWithManyContexts covers OpenShift kubeconfigs, where oc adds
+// a context per project: the list gets a filter, scrolls on its own and
+// starts with the current context.
+func TestAttachFormWithManyContexts(t *testing.T) {
+	t.Parallel()
+	s, _ := newTestServer(t, Options{})
+	h := s.Handler()
+	c := signIn(t, s, h)
+
+	var kc strings.Builder
+	kc.WriteString("apiVersion: v1\nkind: Config\nclusters:\n- name: ocp\n  cluster: {server: 'https://api.ocp.example.com:6443'}\n")
+	kc.WriteString("users:\n- name: dev\n  user: {token: not-a-token}\ncontexts:\n")
+	for i := range 40 {
+		fmt.Fprintf(&kc, "- name: ns-%02d/ocp/dev\n  context: {cluster: ocp, user: dev, namespace: ns-%02d}\n", i, i)
+	}
+	kc.WriteString("- name: kind-hangar-dev\n  context: {cluster: ocp, user: dev}\ncurrent-context: ns-27/ocp/dev\n")
+	path := filepath.Join(t.TempDir(), "kubeconfig")
+	if err := os.WriteFile(path, []byte(kc.String()), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	rec := do(t, h, http.MethodGet, "/settings/clusters/new?kubeconfig="+url.QueryEscape(path), c, map[string]string{"HX-Request": "true"})
+	body := rec.Body.String()
+	if rec.Code != http.StatusOK {
+		t.Fatalf("attach form = %d %s", rec.Code, body)
+	}
+	for _, want := range []string{`data-filter="#af-contexts .choice"`, `Filter 40 contexts`, `class="choices picker"`, `namespace ns-03`, `any of them will do`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("attach form is missing %q", want)
+		}
+	}
+	if strings.Count(body, `name="context"`) != 40 || strings.Contains(body, "kind-hangar-dev") {
+		t.Errorf("want the 40 contexts without hangar's own labs")
+	}
+	if first := strings.Index(body, `value="ns-`); first < 0 || !strings.HasPrefix(body[first:], `value="ns-27/ocp/dev" checked`) {
+		t.Errorf("the current context must come first, checked")
+	}
+	checkMarkup(t, "/settings/clusters/new (40 contexts)", body)
 }

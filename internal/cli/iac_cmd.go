@@ -11,12 +11,12 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/blueprint"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/execx"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/iac"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/lab"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/termui"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/blueprint"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/execx"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/iac"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/lab"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/termui"
 )
 
 func newIaCCmd(st *state) *cobra.Command {

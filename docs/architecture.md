@@ -180,7 +180,7 @@ An investigation builds an agent for one target:
 
    | Read tools | Change tools (labs only) |
    |---|---|
-   | `list_problems`, `get`, `list`, `describe`, `events`, `logs`, `log_patterns`, `topology`, `recent_changes`, `promql`, `logql`, `search_runbooks` | `rollout_restart`, `rollout_undo`, `scale`, `delete_pod`, `patch` |
+   | `list_problems`, `get`, `list`, `describe`, `events`, `logs`, `log_patterns`, `topology`, `recent_changes`, `gitops_changes`, `promql`, `logql`, `search_runbooks` | `rollout_restart`, `rollout_undo`, `scale`, `delete_pod`, `patch`, `propose_pull_request` |
 
 3. **Loop.** A ReAct loop with native tool calling. Up to 4 tool calls run
    in parallel. The default budget is 14 steps, 400,000 tokens and 6
@@ -290,6 +290,7 @@ It is a local, single-user tool:
 | `internal/llm/...` | Provider interface and the Copilot, Anthropic, Gemini, OpenAI-compatible and scripted test providers |
 | `internal/mcpserver` | The MCP server |
 | `internal/mcphub` | Connections to external MCP servers, whose tools the agent can use |
+| `internal/githost` | A small GitHub and GitHub Enterprise Server REST client: repositories, commits, comparisons, pull requests |
 | `internal/chat` | Saved Ask AI conversations |
 | `internal/redact` | Secret redaction and pseudonymization |
 | `internal/secrets` | `env:` and `keychain:` references, OS keychain access |

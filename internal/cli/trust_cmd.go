@@ -6,7 +6,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/pki"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/pki"
 )
 
 func newTrustCmd(st *state) *cobra.Command {

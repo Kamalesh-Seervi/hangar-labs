@@ -9,9 +9,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/app"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/config"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/app"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/config"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/errdefs"
 )
 
 func newNotifyCmd(st *state) *cobra.Command {
@@ -143,7 +143,7 @@ func newNotifyLoginCmd(st *state) *cobra.Command {
 			if ch.Type == config.ChannelDesktop {
 				return errdefs.Newf(errdefs.KindInvalidArgument, "desktop channels have no webhook URL")
 			}
-			raw, err := st.readSecret("Webhook URL for " + name + ": ")
+			raw, err := st.readSecret("Webhook URL for "+name+": ", `echo "$WEBHOOK_URL" | hangar notify login `+name)
 			if err != nil {
 				return err
 			}

@@ -11,11 +11,11 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/cobra/doc"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/engine"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/fsutil"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/module"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/version"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/web"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/engine"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/fsutil"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/module"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/version"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/web"
 )
 
 // Reference documentation is generated into docs/ and checked in, so it

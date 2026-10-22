@@ -174,11 +174,14 @@ agent. It needs an [AI provider](ai-providers.md).
 | `log_patterns` | A workload's logs clustered into templates, with the new revision's patterns marked |
 | `topology` | Owners, pods, Services, routes, ConfigMaps, Secrets, PVCs and nodes around an object |
 | `recent_changes` | Rollouts with image, environment, resource and probe diffs, scaling, Argo CD syncs |
+| `gitops_changes` | For an object Argo CD manages: its Application, sync and deploy history and, on GitHub, the commits, pull requests and diffs behind the last deploys |
 | `promql`, `logql` | Prometheus and Loki queries |
 | `search_runbooks` | hangar's runbooks for each rule |
 
-In labs, five more tools propose changes: `rollout_undo`, `rollout_restart`,
-`scale`, `patch` and `delete_pod`.
+In labs, six more tools propose changes: `rollout_undo`, `rollout_restart`,
+`scale`, `patch`, `delete_pod`, and `propose_pull_request`, which proposes a
+fix to a GitOps repository on GitHub as a pull request (see
+[GitOps](gitops.md#what-the-agent-does-with-it)).
 
 ### Evidence and confidence
 

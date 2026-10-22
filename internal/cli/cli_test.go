@@ -11,16 +11,16 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/catalog"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/app"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/blueprint"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/config"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/daemon"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/doctor"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/lab"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/module"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/termui"
+	"github.com/Kamalesh-Seervi/hangar-labs/catalog"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/app"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/blueprint"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/config"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/daemon"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/doctor"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/lab"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/module"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/termui"
 )
 
 type result struct {

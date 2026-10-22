@@ -8,11 +8,11 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/blueprint"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/lab"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/module"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/provider"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/blueprint"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/lab"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/module"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/provider"
 )
 
 // ActionKind is a planned change.
@@ -26,6 +26,10 @@ const (
 	ActionUpgrade       ActionKind = "upgrade"
 	ActionRepair        ActionKind = "repair"
 	ActionRemove        ActionKind = "remove"
+	// ActionRegister gives Argo CD access to a GitHub repository.
+	ActionRegister ActionKind = "register"
+	// ActionUnregister removes a repository the blueprint no longer lists.
+	ActionUnregister ActionKind = "unregister"
 )
 
 // Action is one planned change.
@@ -37,25 +41,46 @@ type Action struct {
 
 // Plan is the set of changes `hangar up` will make.
 type Plan struct {
-	Lab         string   `json:"lab"`
-	Provider    string   `json:"provider"`
-	Exists      bool     `json:"exists"`
-	Actions     []Action `json:"actions"`
-	Unchanged   []string `json:"unchanged,omitempty"`
-	Warnings    []string `json:"warnings,omitempty"`
-	CPUMillis   int64    `json:"cpuMillis"`
-	MemoryBytes int64    `json:"memoryBytes"`
-	HTTPPort    int      `json:"httpPort"`
-	HTTPSPort   int      `json:"httpsPort"`
+	Lab       string   `json:"lab"`
+	Provider  string   `json:"provider"`
+	Exists    bool     `json:"exists"`
+	Actions   []Action `json:"actions"`
+	Unchanged []string `json:"unchanged,omitempty"`
+	// Skipped are profile modules the blueprint leaves out, with why.
+	Skipped     map[string]string `json:"skipped,omitempty"`
+	Warnings    []string          `json:"warnings,omitempty"`
+	CPUMillis   int64             `json:"cpuMillis"`
+	MemoryBytes int64             `json:"memoryBytes"`
+	HTTPPort    int               `json:"httpPort"`
+	HTTPSPort   int               `json:"httpsPort"`
 
 	selection *module.Selection
 	hashes    map[string]string
 	rc        module.RenderContext
 	record    *lab.Record
+	git       *gitPlan
 }
 
 // HasChanges reports whether applying the plan would change anything.
 func (p *Plan) HasChanges() bool { return len(p.Actions) > 0 }
+
+// PlanSummary counts a plan's changes, as in "2 to install, 0 to upgrade,
+// 0 to repair, 0 to remove; 5 unchanged; 1 repository to register".
+func PlanSummary(p *Plan) string {
+	counts := map[ActionKind]int{}
+	for _, a := range p.Actions {
+		counts[a.Kind]++
+	}
+	s := fmt.Sprintf("%d to install, %d to upgrade, %d to repair, %d to remove; %d unchanged",
+		counts[ActionInstall], counts[ActionUpgrade], counts[ActionRepair], counts[ActionRemove], len(p.Unchanged))
+	if n := counts[ActionRegister]; n > 0 {
+		s += fmt.Sprintf("; %d %s to register", n, repositories(n))
+	}
+	if n := counts[ActionUnregister]; n > 0 {
+		s += fmt.Sprintf("; %d %s to unregister", n, repositories(n))
+	}
+	return s
+}
 
 // moduleAction returns the planned action for a module, if any.
 func (p *Plan) moduleAction(name string) (Action, bool) {
@@ -78,7 +103,7 @@ func (e *Engine) Plan(ctx context.Context, bp *blueprint.Lab) (*Plan, error) {
 	if err != nil {
 		return nil, err
 	}
-	p := &Plan{Lab: bp.Metadata.Name, Provider: string(bp.Spec.Provider), selection: sel, Warnings: sel.Warnings}
+	p := &Plan{Lab: bp.Metadata.Name, Provider: string(bp.Spec.Provider), selection: sel, Warnings: sel.Warnings, Skipped: sel.Skipped}
 	p.CPUMillis, p.MemoryBytes = sel.Requests()
 
 	rec, err := e.d.Store.Get(ctx, bp.Metadata.Name)
@@ -172,6 +197,7 @@ func (e *Engine) Plan(ctx context.Context, bp *blueprint.Lab) (*Plan, error) {
 			p.Actions = append(p.Actions, Action{Kind: ActionRemove, Target: name, Reason: "no longer selected"})
 		}
 	}
+	e.planGit(p, bp, installed, clusterRebuilt)
 	return p, nil
 }
 

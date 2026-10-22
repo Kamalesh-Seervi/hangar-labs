@@ -13,9 +13,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/blueprint"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/fsutil"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/blueprint"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/fsutil"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/githost"
 )
 
 // NewLabInput describes a new lab, like `hangar init` flags. Zero values
@@ -35,6 +36,8 @@ type NewLabInput struct {
 	Modules           map[string]blueprint.ModuleConfig
 	BudgetCPUs        int
 	BudgetMemory      string
+	// Git chooses where Argo CD reads repositories from (default Gitea).
+	Git blueprint.Git
 }
 
 // BlueprintEstimate is what a blueprint installs and requests.
@@ -70,6 +73,7 @@ func (a *App) NewBlueprint(in NewLabInput) (blueprint.Lab, BlueprintEstimate, er
 		lab.Spec.Modules = in.Modules
 	}
 	lab.Spec.Budget = blueprint.Budget{CPUs: in.BudgetCPUs, Memory: strings.TrimSpace(in.BudgetMemory)}
+	lab.Spec.Git = cleanGit(in.Git)
 	if err := lab.Validate(); err != nil {
 		return blueprint.Lab{}, BlueprintEstimate{}, errdefs.Wrap(errdefs.KindInvalidArgument, err)
 	}
@@ -231,4 +235,37 @@ func cleanBlueprintPath(path string) (string, error) {
 func hashBytes(data []byte) string {
 	sum := sha256.Sum256(data)
 	return hex.EncodeToString(sum[:])
+}
+
+// cleanGit keeps a new blueprint's Git source minimal: Gitea, the default,
+// is omitted, as is github.com's URL; blank repository lines are dropped.
+func cleanGit(g blueprint.Git) blueprint.Git {
+	switch g.Provider {
+	case blueprint.GitGitHub:
+	case "", blueprint.GitGitea:
+		// url and repos stay, so validation explains they need GitHub.
+		return blueprint.Git{URL: strings.TrimSpace(g.URL), Repos: nonEmpty(g.Repos)}
+	default:
+		return g
+	}
+	out := blueprint.Git{Provider: blueprint.GitGitHub, URL: strings.TrimSpace(g.URL), Repos: nonEmpty(g.Repos)}
+	if web, err := githost.NormalizeWeb(out.URL); err == nil {
+		out.URL = web
+		if web == githost.DefaultWeb {
+			out.URL = ""
+		}
+	}
+	return out
+}
+
+// nonEmpty drops blank entries; nil when none are left, so an empty list
+// is omitted from YAML.
+func nonEmpty(list []string) []string {
+	var out []string
+	for _, s := range list {
+		if s = strings.TrimSpace(s); s != "" {
+			out = append(out, s)
+		}
+	}
+	return out
 }

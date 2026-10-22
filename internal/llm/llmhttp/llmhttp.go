@@ -16,10 +16,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/llm"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/retry"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/version"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/llm"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/retry"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/version"
 )
 
 // Limits on what is read from a server.

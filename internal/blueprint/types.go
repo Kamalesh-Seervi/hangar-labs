@@ -2,6 +2,8 @@
 // description of a lab that `hangar plan` and `hangar up` reconcile.
 package blueprint
 
+import "github.com/Kamalesh-Seervi/hangar-labs/internal/githost"
+
 // API identifiers of the blueprint format.
 const (
 	APIVersion = "hangar/v1alpha1"
@@ -12,7 +14,7 @@ const (
 const DefaultFile = "hangar.yaml"
 
 // SchemaURL is advertised to editors through a yaml-language-server modeline.
-const SchemaURL = "https://raw.githubusercontent.com/Kamalesh-Seervi/hanger-labs/main/schema/v1alpha1/lab.json"
+const SchemaURL = "https://raw.githubusercontent.com/Kamalesh-Seervi/hangar-labs/main/schema/v1alpha1/lab.json"
 
 // Provider creates and runs the lab's Kubernetes cluster.
 type Provider string
@@ -46,7 +48,51 @@ type Spec struct {
 	Ports             Ports                   `json:"ports,omitzero"`
 	Profiles          []string                `json:"profiles,omitempty" jsonschema:"uniqueItems=true,description=Module profiles to install on top of the base platform (e.g. gitops\\, observability)."`
 	Modules           map[string]ModuleConfig `json:"modules,omitempty" jsonschema:"description=Per-module overrides keyed by module name."`
+	Git               Git                     `json:"git,omitzero"`
 	Budget            Budget                  `json:"budget,omitzero"`
+}
+
+// GitProvider hosts a lab's GitOps repositories.
+type GitProvider string
+
+// Git providers.
+const (
+	// GitGitea runs a Gitea server inside the lab (the gitops profile's default).
+	GitGitea GitProvider = "gitea"
+	// GitGitHub reads repositories from github.com or GitHub Enterprise
+	// Server instead, and leaves Gitea out.
+	GitGitHub GitProvider = "github"
+)
+
+// Git chooses where Argo CD reads the lab's repositories from.
+type Git struct {
+	Provider GitProvider `json:"provider,omitzero" jsonschema:"enum=gitea,enum=github,default=gitea,description=Where the lab's GitOps repositories live: gitea (a Git server inside the lab) or github (github.com or GitHub Enterprise Server; Gitea is then not installed)."`
+	URL      string      `json:"url,omitzero" jsonschema:"description=Web URL of the GitHub host (default https://github.com; for GitHub Enterprise Server e.g. https://github.example.com)."`
+	Repos    []string    `json:"repos,omitempty" jsonschema:"uniqueItems=true,description=Repositories to register in Argo CD with the host's token (see hangar git login): owner/name or HTTPS URLs on the host."`
+}
+
+// GitHub reports whether the lab reads its repositories from GitHub.
+func (g Git) GitHub() bool { return g.Provider == GitGitHub }
+
+// Web is the GitHub host's web URL (https://github.com unless set).
+func (g Git) Web() string {
+	if web, err := githost.NormalizeWeb(g.URL); err == nil {
+		return web
+	}
+	return g.URL
+}
+
+// RepoRefs parses Repos.
+func (g Git) RepoRefs() ([]githost.Repo, error) {
+	out := make([]githost.Repo, 0, len(g.Repos))
+	for _, ref := range g.Repos {
+		r, err := githost.ParseRepo(g.URL, ref)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	return out, nil
 }
 
 // Nodes sizes the cluster.

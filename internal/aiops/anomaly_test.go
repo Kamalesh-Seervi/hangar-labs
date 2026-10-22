@@ -18,7 +18,7 @@ import (
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/aiops/signals"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/aiops/signals"
 )
 
 type fakeMetrics struct {

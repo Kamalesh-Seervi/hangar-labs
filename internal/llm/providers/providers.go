@@ -9,13 +9,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/config"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/llm"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/llm/anthropic"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/llm/copilot"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/llm/gemini"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/llm/openai"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/config"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/llm"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/llm/anthropic"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/llm/copilot"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/llm/gemini"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/llm/openai"
 )
 
 // OllamaURL is where the Ollama app listens by default.

@@ -13,12 +13,12 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/config"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/container"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/execx"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/fsutil"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/registry"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/config"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/container"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/execx"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/fsutil"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/registry"
 )
 
 // Status is the outcome of one check.

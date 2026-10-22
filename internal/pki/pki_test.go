@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/errdefs"
 )
 
 var now = time.Date(2026, 10, 15, 12, 0, 0, 0, time.UTC)

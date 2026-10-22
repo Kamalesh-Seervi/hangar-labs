@@ -12,8 +12,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/daemon"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/daemon"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/errdefs"
 )
 
 func newUICmd(st *state) *cobra.Command {

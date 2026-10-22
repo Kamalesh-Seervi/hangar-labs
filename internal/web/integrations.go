@@ -8,10 +8,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/app"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/config"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/web/views"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/app"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/config"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/web/views"
 )
 
 // testTimeout bounds a provider or channel check from the dashboard.
@@ -391,6 +391,16 @@ func (s *Server) fillContexts(f *views.AttachForm) {
 	}
 	// Lab contexts are managed by hangar; hide them.
 	f.Contexts = slices.DeleteFunc(f.Contexts, func(c views.KubeContextView) bool { return strings.HasPrefix(c.Name, "kind-hangar-") })
+	// The current context first: it is the likely pick in a long list.
+	slices.SortStableFunc(f.Contexts, func(a, b views.KubeContextView) int {
+		switch {
+		case a.Current && !b.Current:
+			return -1
+		case b.Current && !a.Current:
+			return 1
+		}
+		return 0
+	})
 	if len(f.Contexts) == 0 && f.ContextsError == "" {
 		f.ContextsError = "no contexts found in this kubeconfig"
 	}

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/errdefs"
 )
 
 // Fake is a scripted Runner for tests. Responses are keyed by the command line

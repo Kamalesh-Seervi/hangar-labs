@@ -1,4 +1,4 @@
-module github.com/Kamalesh-Seervi/hanger-labs
+module github.com/Kamalesh-Seervi/hangar-labs
 
 go 1.26.0
 

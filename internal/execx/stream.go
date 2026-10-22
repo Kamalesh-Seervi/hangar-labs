@@ -10,7 +10,7 @@ import (
 	"os/exec"
 	"time"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/errdefs"
 )
 
 // MaxStreamLine bounds one line passed to Stream's callback; longer lines

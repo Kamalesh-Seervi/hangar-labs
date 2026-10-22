@@ -13,20 +13,20 @@ import (
 
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/blueprint"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/config"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/container"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/doctor"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/fsutil"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/helmx"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/kube"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/lab"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/module"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/pki"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/provider"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/retry"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/telemetry"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/blueprint"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/config"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/container"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/doctor"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/fsutil"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/helmx"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/kube"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/lab"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/module"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/pki"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/provider"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/retry"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/telemetry"
 )
 
 // Cluster is what the engine needs from a lab's Kubernetes cluster.
@@ -63,7 +63,10 @@ type Deps struct {
 	PortFree provider.PortProbe
 	// NoProxy lists cluster-internal hosts that must bypass an HTTP proxy.
 	NoProxy []string
-	Log     *slog.Logger
+	// GitToken returns the access token for a GitHub host, or "" for
+	// anonymous access; nil registers repositories without credentials.
+	GitToken func(ctx context.Context, host string) (string, error)
+	Log      *slog.Logger
 	// Parallelism bounds concurrent module installs (default 4).
 	Parallelism int
 	// APITimeout bounds waiting for the API server after create/start (default 3m).
@@ -274,6 +277,14 @@ func (e *Engine) Up(ctx context.Context, bp *blueprint.Lab, o UpOptions, rep Rep
 		}
 		if err := e.d.Store.DeleteModule(ctx, name, a.Target); err != nil {
 			return fail(err)
+		}
+	}
+
+	// 6. GitHub repositories for Argo CD.
+	if plan.git != nil && !slices.Contains(failed, module.GitOpsModule) {
+		if err := e.registerGitRepos(ctx, cl, plan.git, rep); err != nil {
+			rep.Error("git", err.Error())
+			failed = append(failed, "git repositories")
 		}
 	}
 

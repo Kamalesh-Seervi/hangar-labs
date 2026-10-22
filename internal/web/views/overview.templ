@@ -182,7 +182,7 @@ templ OverviewPage(p Page, v OverviewView) {
 										<a class="grow truncate" href={ templ.URL("/jobs/" + j.ID) }>
 											<span class="primary">{ j.Kind }</span>
 											if j.Lab != "" {
-												<span class="secondary"> · { j.Lab }</span>
+												<span class="secondary">· { j.Lab }</span>
 											}
 										</a>
 										<span class="secondary">

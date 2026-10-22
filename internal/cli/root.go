@@ -12,12 +12,12 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/app"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/config"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/telemetry"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/termui"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/version"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/app"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/config"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/telemetry"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/termui"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/version"
 )
 
 // IOStreams are the standard streams of one invocation.
@@ -149,6 +149,7 @@ func newRootCmd(st *state) *cobra.Command {
 		newAuditCmd(st),
 		newAICmd(st),
 		newNotifyCmd(st),
+		newGitCmd(st),
 		newCloudRunCmd(st),
 		newGCPCmd(st),
 		newIaCCmd(st),

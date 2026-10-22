@@ -3,7 +3,7 @@ package app
 import (
 	"context"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/container"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/container"
 )
 
 // EngineInfo returns the container engine's details (detected once per

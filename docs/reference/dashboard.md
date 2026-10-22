@@ -41,6 +41,10 @@ top). Typing a command, such as `hangar down`, in the command palette (⌘K) ope
 | [`hangar down`](cli/hangar_down.md) | `/labs/{lab}` | `POST /labs/{lab}/down` |
 | [`hangar gcp env`](cli/hangar_gcp_env.md) | `/gcp` |  |
 | [`hangar gcp forward`](cli/hangar_gcp_forward.md) | `/gcp` | `POST /gcp/forward/start`<br>`POST /gcp/forward/stop` |
+| [`hangar git list`](cli/hangar_git_list.md) | `/settings/git` |  |
+| [`hangar git login`](cli/hangar_git_login.md) | `/settings/git` | `GET /settings/git/new`<br>`POST /settings/git` |
+| [`hangar git remove`](cli/hangar_git_remove.md) | `/settings/git` | `POST /settings/git/{host}/remove` |
+| [`hangar git test`](cli/hangar_git_test.md) | `/settings/git` | `POST /settings/git/{host}/test` |
 | [`hangar iac init`](cli/hangar_iac_init.md) | `/iac` | `POST /iac/init` |
 | [`hangar iac plan`](cli/hangar_iac_plan.md) | `/iac` | `POST /iac/plan` |
 | [`hangar init`](cli/hangar_init.md) | `/labs/new` | `POST /labs/new/preview`<br>`POST /labs/new` |

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/web/views"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/web/views"
 )
 
 // Handler returns the dashboard's HTTP handler. Requests pass, in order:
@@ -127,6 +127,11 @@ func (s *Server) routes(m *http.ServeMux) {
 	post("/settings/clusters", s.attach)
 	get("/settings/clusters/new", s.attachForm)
 	actions("/settings/clusters/{name}", s.clusterAction, "detach", "policy")
+	get("/settings/git", s.gitPage)
+	get("/settings/git/new", s.gitHostForm)
+	post("/settings/git", s.saveGitHost)
+	post("/settings/git/{host}/test", s.testGitHost)
+	actions("/settings/git/{host}", s.gitHostAction, "remove")
 	s.mcpRoutes(get, post, actions)
 
 	// System

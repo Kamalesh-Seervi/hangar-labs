@@ -5,7 +5,7 @@ import (
 	"path"
 	"strings"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/errdefs"
 )
 
 // ReadOnlyOptions configures NewReadOnlyTransport.

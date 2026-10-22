@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/Kamalesh-Seervi/hanger-labs/main/schema/v1alpha1/lab.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Kamalesh-Seervi/hangar-labs/main/schema/v1alpha1/lab.json
 #
 # Every profile at once: needs 16+ GiB for the container engine. Fixed ports
 # keep URLs stable when you also run other labs, and the budget stops the lab

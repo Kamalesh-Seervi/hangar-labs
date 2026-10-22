@@ -14,9 +14,10 @@ import (
 	"k8s.io/apimachinery/pkg/util/validation"
 	"sigs.k8s.io/yaml"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/fsutil"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/pki"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/fsutil"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/githost"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/pki"
 )
 
 // Defaults applied to omitted fields.
@@ -206,6 +207,7 @@ func (l *Lab) Validate() error {
 			add(field, "version and values have no effect on a disabled module")
 		}
 	}
+	validateGit(s.Git, add)
 	if s.Budget.CPUs < 0 {
 		add("spec.budget.cpus", "must not be negative")
 	}
@@ -232,6 +234,40 @@ func (l *Lab) BudgetMemoryBytes() int64 {
 		return 0
 	}
 	return q.Value()
+}
+
+// maxGitRepos bounds spec.git.repos.
+const maxGitRepos = 50
+
+func validateGit(g Git, add func(field, format string, args ...any)) {
+	switch g.Provider {
+	case "", GitGitea:
+		if g.URL != "" || len(g.Repos) > 0 {
+			add("spec.git", "url and repos are only used with provider github")
+		}
+	case GitGitHub:
+		if _, err := githost.NormalizeWeb(g.URL); err != nil {
+			add("spec.git.url", "%v", err)
+			return
+		}
+		if len(g.Repos) > maxGitRepos {
+			add("spec.git.repos", "at most %d repositories, got %d", maxGitRepos, len(g.Repos))
+		}
+		seen := map[string]bool{}
+		for i, ref := range g.Repos {
+			field := fmt.Sprintf("spec.git.repos[%d]", i)
+			r, err := githost.ParseRepo(g.URL, ref)
+			switch {
+			case err != nil:
+				add(field, "%v", err)
+			case seen[strings.ToLower(r.FullName())]:
+				add(field, "duplicate repository %s", r.FullName())
+			}
+			seen[strings.ToLower(r.FullName())] = true
+		}
+	default:
+		add("spec.git.provider", "%q must be gitea or github", g.Provider)
+	}
 }
 
 // ModuleEnabled reports an explicit enable/disable override for a module.

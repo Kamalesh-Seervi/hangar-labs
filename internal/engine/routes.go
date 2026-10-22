@@ -3,7 +3,7 @@ package engine
 import (
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/module"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/module"
 )
 
 // Gateway identifies the shared lab gateway that routes attach to.

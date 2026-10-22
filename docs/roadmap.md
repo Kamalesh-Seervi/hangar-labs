@@ -59,12 +59,24 @@ promised; the order is.
   conflict detection and restorable backups.
 - Chat with the agent, with streamed answers and saved conversations.
 - Settings for AI providers (keys in the keychain, model picking),
-  notifications, attached clusters, external MCP servers and MCP client
-  configs; Cloud Run, GCP emulator and IaC pages; certificates and the
-  background service.
+  notifications, attached clusters, GitHub hosts, external MCP servers and
+  MCP client configs; Cloud Run, GCP emulator and IaC pages; certificates
+  and the background service.
 - A console that runs any `hangar` command, streamed, without a shell.
 - Dark and light themes, live updates over SSE, keyboard shortcuts, and
   accessible markup checked by tests.
+
+### GitHub as the Git source (done early; ships with v0.3)
+
+- `spec.git.provider: github` reads a lab's repositories from github.com or
+  GitHub Enterprise Server instead of running Gitea; `hangar up` registers
+  them in Argo CD with a token from the keychain, an environment variable
+  or the GitHub CLI.
+- The agent's `gitops_changes` follows an object to the commits and pull
+  requests behind its Argo CD deploys, and `propose_pull_request` proposes
+  GitOps fixes as pull requests, after approval.
+- Later: GitLab, and pull requests for attached clusters as an explicit
+  opt-in.
 
 ## Next: v0.3, the flight simulator
 

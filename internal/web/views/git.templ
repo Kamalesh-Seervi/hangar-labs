@@ -1,0 +1,229 @@
+package views
+
+// GitPage manages GitHub hosts.
+templ GitPage(p Page, v GitPageView) {
+	@Layout(p) {
+		@PageHead(Head{Eyebrow: "Integrations", Icon: "git-branch", Title: "Git hosting", Sub: "GitHub and GitHub Enterprise Server, for GitOps labs and the AI agent. Labs set to GitHub read their repositories from here instead of running Gitea, and the agent uses the same token to see what changed and to propose fixes as pull requests you approve."}) {
+			<button class="btn btn-primary" hx-get="/settings/git/new" hx-target="#overlay">
+				@Icon("plus")
+				Connect a host
+			</button>
+		}
+		<div class="grid auto">
+			for _, h := range v.Hosts {
+				@gitHostCard(h)
+			}
+		</div>
+		<div class="panel mt">
+			<div class="panel-head">
+				<h2>
+					@Icon("file-code")
+					Use GitHub in a lab
+				</h2>
+			</div>
+			<div class="panel-body stack">
+				<p class="muted">Set the lab's Git provider in its blueprint, or pick GitHub in the New lab wizard. On Apply, hangar registers the repositories in Argo CD with the host's token and leaves Gitea out.</p>
+				<pre class="code">{ gitBlueprintExample }</pre>
+				<p class="small muted">
+					A fine-grained token needs <strong>Contents: read</strong> on the repositories; opening pull requests also needs <strong>Contents</strong> and <strong>Pull requests: write</strong>.
+					Signed in with the GitHub CLI? Without a stored token hangar uses <span class="inline-code">gh auth token</span>.
+				</p>
+			</div>
+		</div>
+	}
+}
+
+templ gitHostCard(h GitHostCard) {
+	<div class="panel" id={ "git-" + h.ID }>
+		<div class="panel-head">
+			<h2>
+				<span class="item-icon accent">
+					@Icon("git-branch", "sm")
+				</span>
+				{ h.Host }
+			</h2>
+			if h.Configured {
+				<details class="menu">
+					<summary class="btn btn-ghost btn-icon btn-sm" aria-label="More actions">
+						@Icon("ellipsis")
+					</summary>
+					<div class="menu-pop">
+						<button class="menu-item" hx-get="/settings/git/new" hx-vals={ jsonVals("host", h.Host) } hx-target="#overlay">
+							@Icon("key-round")
+							Change token
+						</button>
+						<div class="menu-sep"></div>
+						<button class="menu-item danger" hx-post={ "/settings/git/" + h.Host + "/remove" } hx-confirm={ "Forget " + h.Host + " and delete its stored token?" } data-confirm-label="Remove" data-danger>
+							@Icon("trash")
+							Remove
+						</button>
+					</div>
+				</details>
+			}
+		</div>
+		<div class="panel-body stack">
+			<dl class="dl">
+				<dt>URL</dt>
+				<dd><a class="mono small" href={ templ.URL(h.URL) } target="_blank" rel="noopener noreferrer">{ h.URL }</a></dd>
+				<dt>Token</dt>
+				<dd>
+					<span class={ badgeClass(gitSourceLevel(h.Source, h.Error)) }>{ h.SourceText }</span>
+					if h.Source == "keychain" {
+						<span class="mono small muted">{ h.TokenRef }</span>
+					}
+					if h.Error != "" {
+						<div class="small bad-text">{ h.Error }</div>
+					}
+				</dd>
+				<dt>Labs</dt>
+				<dd>
+					if len(h.Labs) == 0 {
+						<span class="muted small">none yet</span>
+					}
+					for _, l := range h.Labs {
+						<a class="tag" href={ templ.URL("/labs/" + l) }>{ l }</a>
+					}
+				</dd>
+			</dl>
+			<form class="field" hx-post={ "/settings/git/" + h.Host + "/test" } hx-target={ "#git-test-" + h.ID } hx-swap="innerHTML">
+				<label for={ "git-repos-" + h.ID }>Check access to</label>
+				<div class="row nowrap">
+					<input class="input mono" id={ "git-repos-" + h.ID } name="repos" value={ h.Repos } placeholder="owner/name, owner/other" autocomplete="off" spellcheck="false"/>
+					<button class="btn" type="submit">
+						@Icon("zap")
+						Test
+					</button>
+				</div>
+			</form>
+			<div id={ "git-test-" + h.ID } aria-live="polite"></div>
+			if h.Source == "none" {
+				<div>
+					<button class="btn btn-sm btn-primary" hx-get="/settings/git/new" hx-vals={ jsonVals("host", h.Host) } hx-target="#overlay">
+						@Icon("key-round")
+						Add a token
+					</button>
+				</div>
+			}
+		</div>
+	</div>
+}
+
+func gitSourceLevel(source, err string) string {
+	switch {
+	case err != "":
+		return "error"
+	case source == "none":
+		return "warn"
+	}
+	return "ok"
+}
+
+func gitAccessBadge(r GitRepoAccess) string {
+	switch {
+	case r.Error != "":
+		return "badge bad"
+	case r.Write:
+		return "badge ok"
+	}
+	return "badge warn"
+}
+
+func gitAccessText(r GitRepoAccess) string {
+	switch {
+	case r.Error != "":
+		return "no access"
+	case r.Write:
+		return "read and write"
+	}
+	return "read only"
+}
+
+// GitHostModal connects a GitHub host.
+templ GitHostModal(f GitHostForm) {
+	<dialog class="modal" data-autoshow data-remove-on-close id="git-form" aria-labelledby="git-form-title">
+		<form hx-post="/settings/git" hx-target="#git-form" hx-swap="outerHTML" autocomplete="off">
+			<div class="modal-head">
+				@Icon("git-branch")
+				<h2 id="git-form-title">Connect a GitHub host</h2>
+				<button class="btn btn-ghost btn-icon btn-sm" type="button" data-close aria-label="Close">
+					@Icon("x")
+				</button>
+			</div>
+			<div class="modal-body stack">
+				if f.Error != "" {
+					@FormError(f.Error, f.Hints)
+				}
+				<div class="field">
+					<label for="gf-host" class="req">Host</label>
+					<input class="input mono" id="gf-host" name="host" value={ f.Host } placeholder="github.com" required spellcheck="false"/>
+					<span class="help">github.com, or your GitHub Enterprise Server, such as github.example.com.</span>
+				</div>
+				<div class="choices git-mode" role="radiogroup" aria-label="Token source">
+					<label class="choice">
+						<input type="radio" name="mode" value="token" checked?={ f.Mode != "env" }/>
+						<span class="title">Paste a token</span>
+						<span class="desc">Stored in the OS keychain, never shown again. Leave it empty to use your GitHub CLI login.</span>
+					</label>
+					<label class="choice">
+						<input type="radio" name="mode" value="env" checked?={ f.Mode == "env" }/>
+						<span class="title">Environment variable</span>
+						<span class="desc">hangar reads the variable whenever it needs the token.</span>
+					</label>
+				</div>
+				<div class="field git-token">
+					<label for="gf-token">Token</label>
+					<input class="input mono" id="gf-token" name="token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…"/>
+					<span class="help">A fine-grained token with Contents: read on your GitOps repositories; add Contents and Pull requests: write so the agent can open pull requests.</span>
+				</div>
+				<div class="field git-env">
+					<label for="gf-env">Variable</label>
+					<input class="input mono" id="gf-env" name="env" value={ f.Env } placeholder="GH_TOKEN" spellcheck="false"/>
+				</div>
+			</div>
+			<div class="modal-foot">
+				<button class="btn" type="button" data-close>Cancel</button>
+				<button class="btn btn-primary" type="submit">
+					@Icon("plug")
+					Connect
+				</button>
+			</div>
+		</form>
+	</dialog>
+}
+
+// GitTestResult shows what a host's token may do.
+templ GitTestResult(v GitTestView) {
+	if v.Error != "" {
+		@FormError(v.Error, v.Hints)
+	} else {
+		<div class="stack tight small">
+			<div>
+				if v.Login != "" {
+					<span class="badge ok">
+						@Icon("circle-check", "xs")
+						{ v.Login }
+					</span>
+					<span class="muted">{ itoa(v.RateRemaining) } of { itoa(v.RateLimit) } API requests left this hour</span>
+				} else {
+					<span class="badge outline">anonymous</span>
+					<span class="muted">public repositories only, 60 API requests an hour</span>
+				}
+			</div>
+			for _, r := range v.Repos {
+				<div class="row tight">
+					<span class={ gitAccessBadge(r) }>{ gitAccessText(r) }</span>
+					if r.URL != "" {
+						<a class="mono" href={ templ.URL(r.URL) } target="_blank" rel="noopener noreferrer">{ r.Repo }</a>
+					} else {
+						<span class="mono">{ r.Repo }</span>
+					}
+					if r.Error != "" {
+						<span class="bad-text">{ r.Error }</span>
+					} else if r.DefaultBranch != "" {
+						<span class="muted">{ r.DefaultBranch }</span>
+					}
+				</div>
+			}
+		</div>
+	}
+}

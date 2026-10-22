@@ -12,11 +12,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/container"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/execx"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/provider"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/telemetry"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/container"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/execx"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/provider"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/telemetry"
 )
 
 // Image is the CNCF Distribution registry, pinned by digest.

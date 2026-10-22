@@ -28,7 +28,7 @@ opens a browser on it instead of starting a second server.
 The sidebar groups the pages: **Overview** and **Labs**; **AIOps**
 (Problems, Approvals, Ask AI, Audit log); **Platform** (Cloud Run, GCP
 emulators, Infrastructure as code, Catalog); **Integrations** (AI providers,
-Notifications, Clusters, MCP); and **System** (Jobs, Console, Doctor,
+Notifications, Clusters, Git, MCP); and **System** (Jobs, Console, Doctor,
 Certificates, Server, Configuration).
 
 The top bar holds:
@@ -64,7 +64,7 @@ the same.
 | Page | What you can do |
 |---|---|
 | Overview | Problems by severity, labs, approvals, engine capacity, recent jobs, AI providers and integrations at a glance |
-| Labs | Every lab with its status; **New lab** opens a wizard that estimates CPU and memory as you pick profiles, shows the `hangar.yaml` it will write, and refuses labs that do not fit the container engine |
+| Labs | Every lab with its status; **New lab** opens a wizard that estimates CPU and memory as you pick profiles, lets Argo CD read from Gitea in the lab or from GitHub, shows the `hangar.yaml` it will write, and refuses labs that do not fit the container engine |
 | Lab | Tabs for overview, endpoints (with one-click credentials), modules, a dependency graph, the blueprint editor, problems, jobs and settings. **Plan**, **Apply**, **Stop**, **Start** and **Destroy** (which asks you to type the lab's name) |
 | Problems | Scan, filter, read findings and evidence, **Investigate** with AI and watch its tool calls, read the postmortem, close |
 | Approvals | Review the diff of a proposed fix, then **Approve** or **Deny** |
@@ -75,6 +75,7 @@ the same.
 | AI providers | Add, edit, test and remove providers, store their keys in the keychain, pick a model from the provider's list and choose the default |
 | Notifications | Add, test and remove channels; store webhook URLs in the keychain |
 | Clusters | Attach a kubeconfig context read-only, choose what data may leave the machine, detach |
+| Git | Connect github.com or GitHub Enterprise Server with a token (kept in the keychain), an environment variable or your GitHub CLI login, and check its access to repositories. See [GitHub instead of Gitea](gitops.md#github-instead-of-gitea) |
 | MCP | Connect external MCP servers (GitHub, Grafana, Dynatrace, Kubernetes or your own) for the agent, write the configs that let VS Code, Claude, Cursor or the Copilot CLI use hangar, list hangar's tools and follow MCP activity. See [MCP](mcp.md) |
 | Jobs | Follow running and past jobs with live logs; cancel; prune |
 | Console | Run any `hangar` command; see [below](#console) |

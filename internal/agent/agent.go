@@ -9,9 +9,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/aiops"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/llm"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/aiops"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/llm"
 )
 
 // Budget bounds one run.
@@ -382,12 +382,13 @@ Rules:
 func investigationSystem(env *Env) string {
 	changes := "This cluster is read-only for you. Recommend fixes as precise steps for a human; never attempt changes."
 	if env.Lab {
-		changes = "You may propose fixes with the change tools (rollout_undo, patch, scale, rollout_restart, delete_pod). " +
+		changes = "You may propose fixes with the change tools (rollout_undo, patch, scale, rollout_restart, delete_pod, propose_pull_request). " +
 			"They are NOT applied until a human approves them; put the approval ID they return into the matching remediation. " +
-			"Prefer the smallest safe fix; when a rollout caused the problem, rolling it back restores service fastest."
+			"Prefer the smallest safe fix; when a rollout caused the problem, rolling it back restores service fastest. " +
+			"Argo CD reverts direct changes to the objects it manages: fix those in Git with propose_pull_request, and patch the cluster only to restore service meanwhile."
 	}
 	return "You are hangar's site reliability engineer, finding the root cause of a problem in " + targetDescription(env) + ".\n" + sharedRules + `
-- Most incidents follow a change: check recent_changes early and relate the start of the problem to it.
+- Most incidents follow a change: check recent_changes early and relate the start of the problem to it. For objects Argo CD manages, gitops_changes shows the commits and pull requests behind the latest deploys.
 - Distinguish the root cause from symptoms (for example, a Service without endpoints is a symptom of crashing pods).
 - ` + changes + `
 - When you know the root cause, or further checks would not help, call submit_report. Cite the tool call IDs that support each evidence claim. Use confidence "low" when evidence is incomplete.`

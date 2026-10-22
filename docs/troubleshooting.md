@@ -160,6 +160,21 @@ account as you would on OpenShift; see
   Investigate again with `--max-steps 25`, or ask a follow-up with
   `hangar ask`.
 
+## GitHub
+
+- **Argo CD cannot read a repository ("authentication required").** Check
+  the token with `hangar git test --lab NAME`: it needs Contents: read on
+  every repository in `spec.git.repos`. After `hangar git login`, run
+  `hangar up` so Argo CD gets the new token.
+- **"API rate limit reached".** Anonymous requests get 60 an hour. Store a
+  token (`hangar git login`) or sign in with `gh auth login`.
+- **The agent cannot open a pull request.** It needs a token with Contents
+  and Pull requests: write on the repository; `hangar git test --repo
+  OWNER/NAME` shows read only or read and write.
+- **A change in GitHub takes a minute to show up.** GitHub cannot reach
+  your laptop, so there are no webhooks: Argo CD polls every 60 seconds.
+  Click **Refresh** in Argo CD to sync sooner.
+
 ## Infrastructure as code
 
 - **`hangar iac plan` waits for a state lock.** Another plan or apply holds
@@ -192,5 +207,5 @@ hangar jobs logs <id>    # for a failed up, from 'hangar jobs list'
 ```
 
 Open an issue at
-<https://github.com/Kamalesh-Seervi/hanger-labs/issues>. Report security problems
+<https://github.com/Kamalesh-Seervi/hangar-labs/issues>. Report security problems
 privately instead; see [SECURITY.md](../SECURITY.md).

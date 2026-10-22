@@ -13,10 +13,10 @@ import (
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/app"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/config"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/llm"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/app"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/config"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/llm"
 )
 
 func newAICmd(st *state) *cobra.Command {
@@ -172,7 +172,7 @@ func newAILoginCmd(st *state) *cobra.Command {
 			if _, ok := st.app.Config().AI.Providers[name]; !ok {
 				return errdefs.WithHint(errdefs.Newf(errdefs.KindNotFound, "AI provider %q is not configured", name), "add it first with 'hangar ai add'")
 			}
-			key, err := st.readSecret("API key for " + name + ": ")
+			key, err := st.readSecret("API key for "+name+": ", `echo "$KEY" | hangar ai login `+name)
 			if err != nil {
 				return err
 			}
@@ -186,8 +186,9 @@ func newAILoginCmd(st *state) *cobra.Command {
 	}
 }
 
-// readSecret reads one line without echo from a terminal, or from stdin.
-func (st *state) readSecret(prompt string) (string, error) {
+// readSecret reads one line without echo from a terminal, or from stdin;
+// pipeExample shows how to pipe it in.
+func (st *state) readSecret(prompt, pipeExample string) (string, error) {
 	if f, ok := st.streams.In.(*os.File); ok && term.IsTerminal(int(f.Fd())) {
 		_, _ = fmt.Fprint(st.streams.ErrOut, prompt)
 		b, err := term.ReadPassword(int(f.Fd()))
@@ -199,11 +200,11 @@ func (st *state) readSecret(prompt string) (string, error) {
 	}
 	line, err := bufio.NewReader(st.streams.In).ReadString('\n')
 	if err != nil && line == "" {
-		return "", errdefs.WithHint(errdefs.New(errdefs.KindInvalidArgument, "no key given on standard input"), "pipe it in: echo \"$KEY\" | hangar ai login NAME")
+		return "", errdefs.WithHint(errdefs.New(errdefs.KindInvalidArgument, "nothing given on standard input"), "pipe it in: "+pipeExample)
 	}
 	key := strings.TrimSpace(line)
 	if key == "" {
-		return "", errdefs.New(errdefs.KindInvalidArgument, "the key is empty")
+		return "", errdefs.New(errdefs.KindInvalidArgument, "the secret is empty")
 	}
 	return key, nil
 }

@@ -6,19 +6,21 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
 
 	"github.com/spf13/cobra"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/blueprint"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/engine"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/jobs"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/lab"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/termui"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/blueprint"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/engine"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/jobs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/lab"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/termui"
 )
 
 // loadBlueprint reads the blueprint given with -f (default ./hangar.yaml).
@@ -142,16 +144,14 @@ func renderPlan(w io.Writer, s termui.Style, p *engine.Plan) error {
 	head := fmt.Sprintf("Lab %s (%s), gateway on 127.0.0.1:%d (https) and :%d (http)", s.Bold(p.Lab), p.Provider, p.HTTPSPort, p.HTTPPort)
 	_, _ = fmt.Fprintln(w, head)
 	_, _ = fmt.Fprintln(w)
-	counts := map[engine.ActionKind]int{}
 	for _, a := range p.Actions {
-		counts[a.Kind]++
 		sym, kind := "+", string(a.Kind)
 		switch a.Kind {
 		case engine.ActionUpgrade:
 			sym = s.Yellow("~")
 		case engine.ActionRepair:
 			sym = s.Yellow("↻")
-		case engine.ActionRemove:
+		case engine.ActionRemove, engine.ActionUnregister:
 			sym = s.Red("-")
 		case engine.ActionStartCluster:
 			sym = s.Cyan(">")
@@ -159,6 +159,9 @@ func renderPlan(w io.Writer, s termui.Style, p *engine.Plan) error {
 			sym = s.Green(sym)
 		}
 		_, _ = fmt.Fprintf(w, "  %s %-15s %-26s %s\n", sym, kind, a.Target, s.Dim(a.Reason))
+	}
+	for _, name := range slices.Sorted(maps.Keys(p.Skipped)) {
+		_, _ = fmt.Fprintf(w, "  %s %-15s %-26s %s\n", s.Dim("·"), "skip", name, s.Dim(p.Skipped[name]))
 	}
 	if !p.HasChanges() {
 		_, _ = fmt.Fprintf(w, "  %s\n", s.Green("No changes: the lab matches the blueprint."))
@@ -169,8 +172,7 @@ func renderPlan(w io.Writer, s termui.Style, p *engine.Plan) error {
 	if len(p.Warnings) > 0 {
 		_, _ = fmt.Fprintln(w)
 	}
-	_, _ = fmt.Fprintf(w, "\nPlan: %d to install, %d to upgrade, %d to repair, %d to remove; %d unchanged.\n",
-		counts[engine.ActionInstall], counts[engine.ActionUpgrade], counts[engine.ActionRepair], counts[engine.ActionRemove], len(p.Unchanged))
+	_, _ = fmt.Fprintf(w, "\nPlan: %s.\n", engine.PlanSummary(p))
 	_, _ = fmt.Fprintf(w, "Module requests: %.1f CPUs, %.1f GiB memory.\n", float64(p.CPUMillis)/1000, float64(p.MemoryBytes)/(1<<30))
 	return nil
 }

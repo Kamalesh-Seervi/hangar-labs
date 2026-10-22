@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/Kamalesh-Seervi/hanger-labs/main/schema/v1alpha1/lab.json",
+  "$id": "https://raw.githubusercontent.com/Kamalesh-Seervi/hangar-labs/main/schema/v1alpha1/lab.json",
   "$defs": {
     "Budget": {
       "properties": {
@@ -13,6 +13,33 @@
           "type": "string",
           "pattern": "^[0-9]+(\\.[0-9]+)?(Ki|Mi|Gi|Ti|K|M|G|T)?$",
           "description": "Maximum memory the lab's modules may request (e.g. 16Gi)."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "Git": {
+      "properties": {
+        "provider": {
+          "type": "string",
+          "enum": [
+            "gitea",
+            "github"
+          ],
+          "description": "Where the lab's GitOps repositories live: gitea (a Git server inside the lab) or github (github.com or GitHub Enterprise Server; Gitea is then not installed).",
+          "default": "gitea"
+        },
+        "url": {
+          "type": "string",
+          "description": "Web URL of the GitHub host (default https://github.com; for GitHub Enterprise Server e.g. https://github.example.com)."
+        },
+        "repos": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "uniqueItems": true,
+          "description": "Repositories to register in Argo CD with the host's token (see hangar git login): owner/name or HTTPS URLs on the host."
         }
       },
       "additionalProperties": false,
@@ -136,6 +163,9 @@
           },
           "type": "object",
           "description": "Per-module overrides keyed by module name."
+        },
+        "git": {
+          "$ref": "#/$defs/Git"
         },
         "budget": {
           "$ref": "#/$defs/Budget"

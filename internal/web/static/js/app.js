@@ -242,9 +242,17 @@
   /* ---------- Client-side filtering ---------- */
   on("input", "[data-filter]", function (e, input) {
     var q = input.value.trim().toLowerCase();
-    $$(input.dataset.filter).forEach(function (item) {
+    var items = $$(input.dataset.filter);
+    items.forEach(function (item) {
       item.hidden = q !== "" && item.textContent.toLowerCase().indexOf(q) < 0;
     });
+    // Show the first match, not wherever a scrolling list was left.
+    var box = items.length ? items[0].parentElement : null;
+    if (box && box.scrollHeight > box.clientHeight) box.scrollTop = 0;
+  });
+  // Enter in a filter box filters; it must not submit the form around it.
+  on("keydown", "[data-filter]", function (e) {
+    if (e.key === "Enter") e.preventDefault();
   });
 
   /* ---------- Client tabs ---------- */

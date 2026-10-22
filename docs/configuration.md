@@ -5,8 +5,8 @@ hangar has two kinds of configuration:
 - the **blueprint** (`hangar.yaml`), one per lab, which you keep with your
   project. See the [blueprint reference](blueprint.md).
 - the **global configuration** (`config.yaml`), one per user, which holds AI
-  providers, notification channels, attached clusters, external MCP servers
-  and UI settings.
+  providers, notification channels, attached clusters, external MCP servers,
+  GitHub hosts and UI settings.
 
 Secrets are never stored in either file. API keys and webhook URLs live in
 the OS keychain (macOS Keychain, or the Secret Service on Linux) or come from
@@ -107,6 +107,13 @@ mcp:
         Authorization: keychain:mcp-docs-authorization   # written by 'hangar mcp server login docs --header Authorization'
       targets: ["*"]                     # every lab and attached cluster (default: labs only)
       timeout: 1m
+
+git:
+  hosts:                         # GitHub hosts for labs that read GitHub, and the agent's Git tools
+    github.com:
+      tokenRef: keychain:git-github.com    # written by 'hangar git login'
+    github.example.com:
+      tokenRef: env:GHE_TOKEN              # GitHub Enterprise Server, token from the environment
 ```
 
 ### `log`
@@ -187,6 +194,22 @@ server) or `url` (a Streamable HTTP server):
 `hangar mcp server login NAME --env VAR` (or `--header NAME`) stores a
 credential in the keychain as `mcp-NAME-KEY` and writes the reference. See
 [External MCP servers](guides/mcp.md#external-mcp-servers).
+
+### `git.hosts`
+
+GitHub hosts, keyed by host name (`github.com`, or a GitHub Enterprise
+Server such as `github.example.com`), written by `hangar git login`. Labs
+whose blueprint sets `spec.git.provider: github` register their
+repositories in Argo CD with the host's token, and the agent's
+`gitops_changes` and `propose_pull_request` tools use it.
+
+| Field | Description |
+|---|---|
+| `tokenRef` | The access token: `keychain:git-HOST` (`hangar git login`) or `env:VARIABLE` (`--env`). Without it, hangar asks the GitHub CLI (`gh auth token --hostname HOST`) |
+| `apiURL` | REST API base, if not the usual one (`https://api.github.com` for github.com, `https://HOST/api/v3` otherwise) |
+
+github.com needs no entry when you are signed in with the GitHub CLI. See
+[GitHub instead of Gitea](guides/gitops.md#github-instead-of-gitea).
 
 ## Environment variables
 

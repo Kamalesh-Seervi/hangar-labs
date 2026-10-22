@@ -9,7 +9,7 @@ YAML extension.
 ## Complete example
 
 ```yaml
-# yaml-language-server: $schema=https://raw.githubusercontent.com/Kamalesh-Seervi/hanger-labs/main/schema/v1alpha1/lab.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Kamalesh-Seervi/hangar-labs/main/schema/v1alpha1/lab.json
 apiVersion: hangar/v1alpha1
 kind: Lab
 metadata:
@@ -36,6 +36,10 @@ spec:
         replicaCount: 2
     argocd:
       version: 10.10.5           # override the pinned chart version (at your own risk)
+  git:
+    provider: github             # Argo CD reads GitHub instead of the in-lab Gitea
+    url: https://github.example.com   # GitHub Enterprise Server; omit for github.com
+    repos: [platform/deploy]     # registered in Argo CD with the host's token
   budget:
     memory: 12Gi                 # refuse to install modules that request more
 ```
@@ -113,6 +117,22 @@ Per-module settings, keyed by module name (`hangar module list`):
 
 Settings for a module that the lab does not include are ignored with a
 warning.
+
+### `spec.git`
+
+Where Argo CD (the `gitops` profile) reads the lab's repositories from.
+
+| Field | Default | Description |
+|---|---|---|
+| `provider` | `gitea` | `gitea` runs a Git server inside the lab. `github` reads from github.com or GitHub Enterprise Server instead, and Gitea is not installed (unless `spec.modules.gitea.enabled` is `true`). |
+| `url` | `https://github.com` | With `github`: the host's web URL, such as `https://github.example.com` for GitHub Enterprise Server. |
+| `repos` | none | With `github`: repositories that `hangar up` registers in Argo CD with the host's token, as `owner/name` or HTTPS URLs on the host. At most 50. |
+
+The token comes from `hangar git login` (or `--env VAR`), or from your
+GitHub CLI login; it never appears in the blueprint, so the file is safe to
+commit. Repositories you remove from `repos` are unregistered at the next
+`hangar up`, and `hangar plan` lists both as `register` and `unregister`
+actions. See [GitOps](guides/gitops.md#github-instead-of-gitea).
 
 ### `spec.budget`
 

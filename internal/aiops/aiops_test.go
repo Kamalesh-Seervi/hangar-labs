@@ -26,7 +26,7 @@ import (
 	kubefake "k8s.io/client-go/kubernetes/fake"
 	k8stesting "k8s.io/client-go/testing"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/store"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/store"
 )
 
 var now = time.Date(2026, 10, 16, 12, 0, 0, 0, time.UTC)

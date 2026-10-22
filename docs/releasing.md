@@ -10,7 +10,7 @@ Releases are fully automated by [GoReleaser](https://goreleaser.com) in
 2. **Create a fine-grained personal access token** limited to that repository
    with *Contents: Read and write*.
 3. **Add it as an Actions secret** named `HOMEBREW_TAP_GITHUB_TOKEN` in
-   `Kamalesh-Seervi/hanger-labs` (Settings → Secrets and variables → Actions).
+   `Kamalesh-Seervi/hangar-labs` (Settings → Secrets and variables → Actions).
 
 No signing keys are needed: artifacts are signed keyless with cosign using the
 workflow's GitHub OIDC identity.
@@ -37,7 +37,7 @@ brew install Kamalesh-Seervi/tap/hangar
 
 ```sh
 cosign verify-blob --bundle checksums.txt.sigstore.json \
-  --certificate-identity-regexp 'https://github.com/Kamalesh-Seervi/hanger-labs/.github/workflows/release.yml@refs/tags/.*' \
+  --certificate-identity-regexp 'https://github.com/Kamalesh-Seervi/hangar-labs/.github/workflows/release.yml@refs/tags/.*' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com checksums.txt
 sha256sum --ignore-missing -c checksums.txt
 ```

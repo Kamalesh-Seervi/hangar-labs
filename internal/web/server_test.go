@@ -13,21 +13,30 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/agent"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/aiops"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/app"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/blueprint"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/config"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/execx"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/jobs"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/lab"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/agent"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/aiops"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/app"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/blueprint"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/config"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/execx"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/jobs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/lab"
 )
 
 const testAddr = "127.0.0.1:4264"
 
 func newTestServer(t *testing.T, o Options) (*Server, *app.App) {
 	t.Helper()
+	return newTestServerEnv(t, o, nil)
+}
+
+// newTestServerEnv is newTestServer with extra environment variables.
+func newTestServerEnv(t *testing.T, o Options, extra map[string]string) (*Server, *app.App) {
+	t.Helper()
 	env := map[string]string{"HANGAR_HOME": t.TempDir()}
+	for k, v := range extra {
+		env[k] = v
+	}
 	getenv := func(k string) string { return env[k] }
 	paths, err := config.ResolvePaths(getenv)
 	if err != nil {
@@ -339,6 +348,7 @@ func TestPages(t *testing.T) {
 		"/settings/ai":            {"<h1>AI providers</h1>"},
 		"/settings/notifications": {"<h1>Notifications</h1>"},
 		"/settings/clusters":      {"<h1>Attached clusters</h1>"},
+		"/settings/git":           {"<h1>Git hosting</h1>", "github.com", "no token: public repositories only", "provider: github"},
 		"/mcp":                    {"<h1>MCP</h1>", "External servers"},
 		"/mcp?tab=clients":        {"VS Code", "Claude Desktop", "Cursor", "Copilot CLI", "--lab", "dev"},
 		"/mcp?tab=tools":          {"read-only", "needs approval"},

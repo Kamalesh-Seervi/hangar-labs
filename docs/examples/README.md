@@ -5,7 +5,7 @@ does and how to run it, and each was tested on a real lab. Paths below are
 relative to this directory.
 
 ```sh
-git clone https://github.com/Kamalesh-Seervi/hanger-labs && cd hanger-labs/docs/examples
+git clone https://github.com/Kamalesh-Seervi/hangar-labs && cd hangar-labs/docs/examples
 ```
 
 ## Lab blueprints
@@ -25,7 +25,7 @@ Start a lab from one: `hangar plan -f blueprints/<file>`, then
 
 | File | What it shows |
 |---|---|
-| [config/config.yaml](config/config.yaml) | The global `~/.config/hangar/config.yaml`: AI providers, attached clusters with data policies, notifications. Check it with `hangar config validate`. See [Configuration](../configuration.md). |
+| [config/config.yaml](config/config.yaml) | The global `~/.config/hangar/config.yaml`: AI providers, attached clusters with data policies, notifications, external MCP servers and GitHub hosts. Check it with `hangar config validate`. See [Configuration](../configuration.md). |
 
 ## GitOps ([guide](../guides/gitops.md))
 

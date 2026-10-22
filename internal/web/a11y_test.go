@@ -9,9 +9,9 @@ import (
 
 	"golang.org/x/net/html"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/blueprint"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/config"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/lab"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/blueprint"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/config"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/lab"
 )
 
 // TestRenderedMarkup renders every page and form and checks what a screen
@@ -46,7 +46,7 @@ func TestRenderedMarkup(t *testing.T) {
 	for _, p := range []string{
 		"/labs/dev/modules", "/labs/dev/topology", "/labs/dev/blueprint", "/labs/dev/problems", "/labs/dev/jobs", "/labs/dev/settings",
 		"/labs/dev/destroy", "/mcp?tab=tools", "/mcp?tab=activity", "/console", "/catalog/cert-manager",
-		"/settings/ai/new", "/settings/notifications/new", "/settings/clusters/new", "/mcp/servers/new", "/cloudrun/deploy",
+		"/settings/ai/new", "/settings/notifications/new", "/settings/clusters/new", "/mcp/servers/new", "/cloudrun/deploy", "/settings/git/new",
 	} {
 		pages[p] = true
 	}
@@ -138,7 +138,31 @@ func checkMarkup(t *testing.T, page, body string) {
 			}
 		}
 		checkSwap(t, page, n)
+		checkScrollBody(t, page, n)
 	}
+}
+
+// checkScrollBody keeps long dialogs scrollable. The stylesheet limits a
+// dialog's height and lets its .modal-body scroll, which only works when
+// the body is a child of the dialog or of a form that is; anything else in
+// between grows past the screen, as an attach form with 100 kubeconfig
+// contexts once did.
+func checkScrollBody(t *testing.T, page string, n *html.Node) {
+	t.Helper()
+	if !hasClass(n, "modal-body") {
+		return
+	}
+	p := n.Parent
+	if p != nil && p.Data == "form" {
+		p = p.Parent
+	}
+	if p == nil || p.Data != "dialog" {
+		t.Errorf("%s: a .modal-body must sit directly in its <dialog>, or in a <form> that does, to scroll", page)
+	}
+}
+
+func hasClass(n *html.Node, class string) bool {
+	return n.Type == html.ElementNode && slices.Contains(strings.Fields(attr(n, "class")), class)
 }
 
 // checkSwap catches a request whose response htmx would drop: an element

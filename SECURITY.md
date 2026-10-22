@@ -7,7 +7,7 @@ hangar is pre-1.0: only the latest release receives security fixes.
 ## Reporting a vulnerability
 
 Please report vulnerabilities **privately** through GitHub's
-[private vulnerability reporting](https://github.com/Kamalesh-Seervi/hanger-labs/security/advisories/new).
+[private vulnerability reporting](https://github.com/Kamalesh-Seervi/hangar-labs/security/advisories/new).
 Don't open a public issue.
 
 Include the hangar version (`hangar version`), your OS, the impact, and
@@ -31,6 +31,7 @@ hangar is a single-user development tool. What it is designed to guarantee:
 | Data policies | Each attached cluster has a data policy: `local-only` (default; only local models such as Ollama), `redacted-cloud` (emails and IPs pseudonymized on top of redaction) or `cloud`. `hangar mcp` refuses to serve `local-only` targets. |
 | AI credentials | API keys are stored in the OS keychain or referenced from environment variables, never in config files or the database. The Copilot provider uses your Copilot CLI sign-in and runs it with hangar's tools only, in an empty working directory. Gemini on Vertex AI uses Google Application Default Credentials; hangar requests short-lived access tokens and never stores them. |
 | Notification webhooks | Webhook URLs are credentials: `hangar notify login` stores them in the OS keychain, the config file only references them, they must use HTTPS (plain HTTP only on loopback), and they are removed from every error and log line. |
+| GitHub tokens | `hangar git login` stores a host's token in the OS keychain (or references an environment variable); without one, hangar asks the GitHub CLI (`gh auth token`) for it, reading its standard output, never its command line. The token leaves the machine in two places only: requests to that GitHub host, and the Argo CD repository Secrets `hangar up` creates in the lab's own cluster. It is never written into blueprints, the config file, logs or attached clusters. Commit diffs the agent reads are redacted like all tool output, and pull requests are opened only for labs, after a person approves the change, and still need review and a merge. |
 | Supply chain | Releases are built by GoReleaser in GitHub Actions with pinned actions. Checksums are signed keyless with cosign, and SBOMs are published. Charts and remote manifests are pinned by version or SHA-256. |
 
 Out of scope: other local users with access to your account, a compromised

@@ -11,11 +11,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/bus"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/fsutil"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/idgen"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/telemetry"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/bus"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/fsutil"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/idgen"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/telemetry"
 )
 
 // Func is the work a job performs. It must return promptly once ctx is done.

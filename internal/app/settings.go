@@ -5,10 +5,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/config"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/llm"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/notify"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/config"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/llm"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/notify"
 )
 
 // ProviderTest is the outcome of a provider check.

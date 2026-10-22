@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/errdefs"
 )
 
 func envMap(m map[string]string) func(string) string {
@@ -317,6 +317,53 @@ func TestIsSecretRef(t *testing.T) {
 	for v, want := range map[string]bool{"keychain:a": true, "env:A": true, "env:": true, "literal": false, "Bearer x": false, "": false} {
 		if IsSecretRef(v) != want {
 			t.Errorf("IsSecretRef(%q) = %v", v, !want)
+		}
+	}
+}
+
+func TestGitHosts(t *testing.T) {
+	t.Parallel()
+	p := writeFile(t, `
+git:
+  hosts:
+    github.com: {tokenRef: "keychain:git-github.com"}
+    github.example.com: {tokenRef: "env:GHE_TOKEN"}
+    ghe.test:8443: {apiURL: "https://ghe.test:8443/api/v3"}
+`)
+	cfg, err := Load(p, true, envMap(nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cfg.Git.Hosts) != 3 || cfg.Git.Hosts["github.example.com"].TokenRef != "env:GHE_TOKEN" {
+		t.Fatalf("hosts = %+v", cfg.Git.Hosts)
+	}
+	out := filepath.Join(t.TempDir(), "config.yaml")
+	if err := Save(out, cfg); err != nil {
+		t.Fatal(err)
+	}
+	if again, err := Load(out, true, envMap(nil)); err != nil || !reflect.DeepEqual(again.Git, cfg.Git) {
+		t.Fatalf("round trip = %+v, %v", again.Git, err)
+	}
+
+	bad := writeFile(t, `
+git:
+  hosts:
+    GitHub.com: {}
+    github.com/acme: {}
+    literal.example: {tokenRef: "ghp_0123456789"}
+    plain.example: {apiURL: "http://plain.example/api/v3"}
+    relative.example: {apiURL: "/api/v3"}
+`)
+	_, err = Load(bad, true, envMap(nil))
+	for _, want := range []string{
+		"git.hosts.GitHub.com: must be a lowercase host name",
+		"git.hosts.github.com/acme: must be a lowercase host name",
+		`git.hosts.literal.example.tokenRef: "ghp_0123456789" must be keychain:<name> or env:<VAR>`,
+		"git.hosts.plain.example.apiURL: \"http://plain.example/api/v3\" must use https",
+		"git.hosts.relative.example.apiURL: \"/api/v3\" must be an absolute https URL",
+	} {
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("validation is missing %q in: %v", want, err)
 		}
 	}
 }

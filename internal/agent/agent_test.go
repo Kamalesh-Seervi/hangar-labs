@@ -16,6 +16,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	dynamicfake "k8s.io/client-go/dynamic/fake"
@@ -25,12 +26,12 @@ import (
 	restclient "k8s.io/client-go/rest"
 	k8stesting "k8s.io/client-go/testing"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/aiops"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/kube"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/llm"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/llm/llmtest"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/redact"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/store"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/aiops"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/kube"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/llm"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/llm/llmtest"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/redact"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/store"
 )
 
 type resettable struct{ *meta.DefaultRESTMapper }
@@ -126,8 +127,19 @@ func ptr[T any](v T) *T { return &v }
 
 func newEnv(t *testing.T, lab bool) (*Env, *Store) {
 	t.Helper()
-	objs := fixture()
-	cs := kubefake.NewClientset(objs...)
+	return newEnvObjects(t, lab, fixture())
+}
+
+// newEnvObjects is newEnv with the given objects in the cluster.
+func newEnvObjects(t *testing.T, lab bool, objs []runtime.Object) (*Env, *Store) {
+	t.Helper()
+	typed := make([]runtime.Object, 0, len(objs))
+	for _, o := range objs {
+		if _, ok := o.(*unstructured.Unstructured); !ok {
+			typed = append(typed, o)
+		}
+	}
+	cs := kubefake.NewClientset(typed...)
 	cs.PrependProxyReactor("services", func(k8stesting.Action) (bool, restclient.ResponseWrapper, error) {
 		return true, proxyResponse{`{"status":"success","data":{"resultType":"matrix","result":[{"metric":{"__name__":"container_memory_working_set_bytes","pod":"web-2-abc"},
 			"values":[[1,"100"],[2,"200"],[3,"400"]]}]}}`}, nil

@@ -39,14 +39,15 @@ Endpoints
 | 🎩 **OpenShift's rules, locally** | Security context constraints (restricted-v2, anyuid) emulated with native admission policies: pods run as an arbitrary UID with root group, and images that need root fail exactly as they would on OpenShift. Tekton stands in for OpenShift Pipelines. |
 | 🔐 **Real TLS, safely** | A local CA that is **name-constrained** to lab domains (`localhost`, `test`, `internal`, `home.arpa`…), so trusting it with `hangar trust` can never let it impersonate real sites. |
 | 📦 **Curated catalog** | Argo CD, Argo Rollouts, Gitea, kube-prometheus-stack, Loki, Tempo and the OpenTelemetry Collector, pinned and pre-wired. Credentials come from `hangar creds`. |
+| 🐙 **Your GitHub, or Gitea in the lab** | Argo CD syncs from a Gitea server inside the lab (offline, safe to break), or straight from your repositories on github.com or GitHub Enterprise Server: `spec.git.provider: github` skips Gitea and registers the repositories with a token from the keychain or your `gh` login. |
 | ⚡ **Fast, offline-friendly pulls** | Pull-through registry caches for Docker Hub, GHCR, Quay and registry.k8s.io survive lab rebuilds, plus a local registry at `localhost:5001` for your own images. |
 | 🏢 **Works behind corporate proxies** | It detects when a proxy is slower than the direct route (common with VPNs) and bypasses it for image pulls. It also isolates broken credential helpers and keeps cluster traffic off the proxy. |
 | 🖥️ **Dashboard** | Mission control for everything the CLI does: a lab wizard with live capacity estimates, a dependency graph, YAML editors with live validation and backups, problems, investigations, approvals, chat with the agent, Cloud Run, GCP and IaC, AI providers (with model picking), notifications, attached clusters, MCP servers and client configs, jobs, a console that runs any `hangar` command, and the background service. A ⌘K palette finds any page, lab, problem or CLI command. Dark by default, live over SSE, keyboard- and screen-reader-friendly, loopback-only with single-use sign-in links and a strict CSP. |
 | 🔁 **Background service** | `hangar daemon install` runs the dashboard and jobs under launchd (macOS) or systemd (Linux), and scans labs for problems every minute, notifying Slack, Teams, Google Chat, Discord, webhooks or the desktop. |
 | 🚨 **AIOps without AI** | Deterministic rules catch crash loops (with exit-code meaning), OOM kills, image pull failures, unschedulable pods, Services without endpoints, failing routes, certificates, Argo CD apps and nodes. Findings about one workload become one problem that resolves on its own. |
 | 📈 **Anomalies, forecasts and log diffs** | Each workload's error rate, p95 latency, traffic, CPU, throttling and memory are judged against its own history (median/MAD and EWMA baselines must both agree, so spikes and slow drifts stay quiet). Steady memory growth is projected to the limit: *"reaches its 256 MiB limit in about 18m"*, before the OOM kill. During a rollout, logs of the old and new revision are mined into templates (Drain), and errors that only the new revision logs become a finding. |
-| 🧠 **AI root-cause analysis** | `hangar investigate` runs an agent with read-only tools (describe, logs, log patterns, events, recent changes with image/env diffs, topology, PromQL, LogQL, runbooks). Every claim in its report cites the tool calls behind it, and hangar lowers the confidence of claims that don't. |
-| ✅ **Fixes you approve** | In labs the agent proposes rollbacks, patches, scaling and restarts with a diff and a rollback plan; nothing changes until you `hangar approve` it (or click Approve). Everything is audited. |
+| 🧠 **AI root-cause analysis** | `hangar investigate` runs an agent with read-only tools (describe, logs, log patterns, events, recent changes with image/env diffs, the GitHub commits and pull requests behind Argo CD deploys, topology, PromQL, LogQL, runbooks). Every claim in its report cites the tool calls behind it, and hangar lowers the confidence of claims that don't. |
+| ✅ **Fixes you approve** | In labs the agent proposes rollbacks, patches, scaling and restarts with a diff and a rollback plan, or, for objects Argo CD manages, a pull request to the GitOps repository; nothing changes until you `hangar approve` it (or click Approve). Everything is audited. |
 | 🔒 **Safe on real clusters** | `hangar attach` adds an existing cluster strictly read-only (enforced in the HTTP transport), with a data policy that decides which models may see its data. Secret values are never read, and all tool output is redacted. |
 | 🔌 **MCP server and any LLM** | `hangar mcp` serves the same tools to VS Code Copilot, Claude, Cursor or the Copilot CLI. Investigations run on GitHub Copilot (your Copilot sign-in), Claude, Gemini (API key or Vertex AI with your gcloud credentials), Ollama, OpenAI or any OpenAI-compatible endpoint such as LiteLLM. |
 
@@ -55,7 +56,7 @@ Endpoints
 ```sh
 brew install Kamalesh-Seervi/tap/hangar   # from the first release
 # or, from source (Go 1.26+):
-go install github.com/Kamalesh-Seervi/hanger-labs/cmd/hangar@latest
+go install github.com/Kamalesh-Seervi/hangar-labs/cmd/hangar@latest
 ```
 
 Requirements:
@@ -96,8 +97,10 @@ spec:
   domain: hangar.localhost
   nodes: { controlPlanes: 1, workers: 1 }
   profiles: [gitops, observability]
+  git:
+    provider: github                     # Argo CD reads GitHub; Gitea is not installed
+    repos: [acme/platform-config]        # token from 'hangar git login' or your gh login
   modules:
-    gitea: { enabled: false }            # skip a module that a profile brings in
     podinfo:
       values: { replicaCount: 2 }        # Helm values, merged over hangar's defaults
 ```

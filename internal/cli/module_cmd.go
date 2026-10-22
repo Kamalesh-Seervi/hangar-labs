@@ -7,7 +7,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/module"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/module"
 )
 
 func newModuleCmd(st *state) *cobra.Command {

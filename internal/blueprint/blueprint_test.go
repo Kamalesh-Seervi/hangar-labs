@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/errdefs"
 )
 
 const fullExample = `
@@ -285,4 +285,47 @@ func normalize(t *testing.T, lab Lab) map[string]any {
 		t.Fatal(err)
 	}
 	return m
+}
+
+func TestGitSource(t *testing.T) {
+	t.Parallel()
+	ok, err := Parse([]byte(`apiVersion: hangar/v1alpha1
+kind: Lab
+metadata: {name: dev}
+spec:
+  profiles: [gitops]
+  git:
+    provider: github
+    url: https://github.example.com
+    repos: [platform/deploy, "https://github.example.com/platform/apps.git"]
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	repos, err := ok.Spec.Git.RepoRefs()
+	if err != nil || !ok.Spec.Git.GitHub() || ok.Spec.Git.Web() != "https://github.example.com" || len(repos) != 2 || repos[1].CloneURL() != "https://github.example.com/platform/apps.git" {
+		t.Fatalf("git = %+v, %v, %v", ok.Spec.Git, repos, err)
+	}
+	if out, err := Marshal(ok); err != nil || !strings.Contains(string(out), "provider: github") {
+		t.Fatalf("marshal = %s, %v", out, err)
+	}
+	if def := New("x"); def.Spec.Git.GitHub() || def.Spec.Git.Web() != "https://github.com" {
+		t.Fatalf("default git = %+v", def.Spec.Git)
+	}
+
+	for spec, want := range map[string]string{
+		"{provider: gitlab}":                                  `spec.git.provider: "gitlab" must be gitea or github`,
+		"{repos: [a/b]}":                                      "spec.git: url and repos are only used with provider github",
+		"{provider: gitea, url: https://github.com}":          "spec.git: url and repos are only used with provider github",
+		"{provider: github, url: http://github.com}":          "spec.git.url:",
+		"{provider: github, url: https://x.io/ghe}":           "has a path",
+		"{provider: github, repos: [justname]}":               "spec.git.repos[0]:",
+		"{provider: github, repos: [a/b, A/B]}":               "spec.git.repos[1]: duplicate repository A/B",
+		"{provider: github, repos: [https://gitlab.com/a/b]}": "is not on https://github.com",
+	} {
+		_, err := Parse([]byte("apiVersion: hangar/v1alpha1\nkind: Lab\nmetadata: {name: dev}\nspec:\n  git: " + spec + "\n"))
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("git %s = %v; want %q", spec, err, want)
+		}
+	}
 }

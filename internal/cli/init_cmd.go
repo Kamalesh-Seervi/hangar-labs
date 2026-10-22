@@ -13,11 +13,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/app"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/blueprint"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/module"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/termui"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/app"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/blueprint"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/module"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/termui"
 )
 
 // DefaultProfiles are suggested for new labs.
@@ -30,6 +30,9 @@ type initOptions struct {
 	profiles []string
 	workers  int
 	force    bool
+	git      string
+	gitURL   string
+	gitRepos []string
 }
 
 func newInitCmd(st *state) *cobra.Command {
@@ -42,6 +45,7 @@ name, provider and profiles; otherwise (or with --yes, or when flags are
 given) it uses flags and defaults.`,
 		Example: `  hangar init
   hangar init --name work-like --profiles gitops,observability --workers 2
+  hangar init --git github --git-repo acme/platform-config   # Argo CD reads GitHub; no Gitea
   hangar init --yes   # accept all defaults`,
 		Args:    cobra.NoArgs,
 		GroupID: groupLab,
@@ -53,7 +57,7 @@ given) it uses flags and defaults.`,
 			if !cmd.Flags().Changed("name") {
 				o.name = defaultLabName()
 			}
-			if st.interactive() && !anyChanged(cmd, "name", "provider", "profiles", "workers") {
+			if st.interactive() && !anyChanged(cmd, "name", "provider", "profiles", "workers", "git", "git-url", "git-repo") {
 				if err := promptInit(st, c, &o); err != nil {
 					return err
 				}
@@ -68,12 +72,19 @@ given) it uses flags and defaults.`,
 	f.StringSliceVar(&o.profiles, "profiles", DefaultProfiles, "profiles to install on top of the base platform")
 	f.IntVar(&o.workers, "workers", blueprint.DefaultWorkers, "number of worker nodes")
 	f.BoolVar(&o.force, "force", false, "overwrite an existing blueprint")
+	f.StringVar(&o.git, "git", "", "where Argo CD reads repositories from: gitea (in the lab, the default) or github")
+	f.StringVar(&o.gitURL, "git-url", "", "GitHub Enterprise Server URL, with --git github (default https://github.com)")
+	f.StringArrayVar(&o.gitRepos, "git-repo", nil, "GitHub repository for Argo CD, owner/name (repeatable; implies --git github)")
 	return cmd
 }
 
 func runInit(st *state, _ *module.Catalog, o initOptions) error {
+	if o.git == "" && (len(o.gitRepos) > 0 || o.gitURL != "") {
+		o.git = string(blueprint.GitGitHub)
+	}
 	lab, est, err := st.app.NewBlueprint(app.NewLabInput{
 		Name: o.name, Provider: blueprint.Provider(o.provider), Profiles: o.profiles, Workers: o.workers, WorkersSet: true,
+		Git: blueprint.Git{Provider: blueprint.GitProvider(o.git), URL: o.gitURL, Repos: o.gitRepos},
 	})
 	if err != nil {
 		return err

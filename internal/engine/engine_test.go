@@ -15,18 +15,18 @@ import (
 
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/blueprint"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/config"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/container"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/fsutil"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/helmx"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/kube"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/lab"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/module"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/pki"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/provider"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/store"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/blueprint"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/config"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/container"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/fsutil"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/helmx"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/kube"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/lab"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/module"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/pki"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/provider"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/store"
 )
 
 // ---- fakes -----------------------------------------------------------------
@@ -120,6 +120,7 @@ type fakeCluster struct {
 	mu        sync.Mutex
 	applied   []string // kind/name in apply order
 	deleted   []string
+	objects   map[string]*unstructured.Unstructured // last applied, by kind/name
 	helm      []helmx.Request
 	uninstall []string
 	helmFail  map[string]error
@@ -131,7 +132,7 @@ type fakeCluster struct {
 }
 
 func newFakeCluster() *fakeCluster {
-	return &fakeCluster{helmFail: map[string]error{}, secrets: map[string]map[string][]byte{}}
+	return &fakeCluster{helmFail: map[string]error{}, secrets: map[string]map[string][]byte{}, objects: map[string]*unstructured.Unstructured{}}
 }
 
 func (c *fakeCluster) ServerTime(context.Context) time.Time {
@@ -155,6 +156,7 @@ func (c *fakeCluster) Apply(_ context.Context, objs []*unstructured.Unstructured
 	defer c.mu.Unlock()
 	for _, o := range objs {
 		c.applied = append(c.applied, o.GetKind()+"/"+o.GetName())
+		c.objects[o.GetKind()+"/"+o.GetName()] = o.DeepCopy()
 	}
 	return nil
 }

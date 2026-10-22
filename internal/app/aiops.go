@@ -5,16 +5,16 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/agent"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/aiops"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/aiops/signals"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/config"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/kube"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/lab"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/llm"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/llm/providers"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/redact"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/agent"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/aiops"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/aiops/signals"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/config"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/kube"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/lab"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/llm"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/llm/providers"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/redact"
 )
 
 // AITarget is a cluster AIOps works on: a lab (read-write with approvals)
@@ -171,7 +171,7 @@ func (a *App) NewAgent(ctx context.Context, t *AITarget, providerName, actor str
 	}
 	env := &agent.Env{
 		Target: t.ID, Lab: t.Lab, Clients: t.Clients, Audit: as, Actor: actor,
-		Redactor: &redact.Redactor{Pseudonymize: llm.Redacts(t.Policy)},
+		Redactor: &redact.Redactor{Pseudonymize: llm.Redacts(t.Policy)}, Git: a,
 	}
 	if t.Lab {
 		env.Approvals = approvals
@@ -269,7 +269,7 @@ func (a *App) ApplyApproval(ctx context.Context, ref, by string) (agent.Approval
 	if err := as.Decide(ctx, ap.ID, agent.ApprovalApproved, by); err != nil {
 		return ap, "", err
 	}
-	env := &agent.Env{Target: t.ID, Lab: true, Clients: t.Clients, Audit: as, Actor: "user:" + by}
+	env := &agent.Env{Target: t.ID, Lab: true, Clients: t.Clients, Audit: as, Actor: "user:" + by, Git: a}
 	result, err := tools.ApplyApproved(ctx, env, ap.Tool, ap.Arguments)
 	if cerr := as.Complete(ctx, ap.ID, err, result); cerr != nil {
 		a.Log.Warn("recording the outcome failed", "err", cerr)

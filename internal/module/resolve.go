@@ -5,8 +5,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/blueprint"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/blueprint"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/errdefs"
 )
 
 // Selection is the resolved, ordered set of modules for a lab.
@@ -18,6 +18,8 @@ type Selection struct {
 	Levels [][]*Module
 	// Reasons explains why each module is included.
 	Reasons map[string]string
+	// Skipped explains why modules of the selected profiles are left out.
+	Skipped map[string]string
 	// Warnings are non-fatal problems (e.g. overrides for unselected modules).
 	Warnings []string
 }
@@ -74,7 +76,18 @@ func (c *Catalog) Resolve(lab *blueprint.Lab) (*Selection, error) {
 	}
 
 	disabled := map[string]bool{}
+	skipped := map[string]string{}
 	var warnings []string
+	// GitHub hosts the repositories of a lab that asks for it, so the
+	// in-lab Git server is left out unless the blueprint enables it.
+	if lab.Spec.Git.GitHub() {
+		if _, inProfiles := reasons[GitServerModule]; inProfiles {
+			if enabled, set := lab.ModuleEnabled(GitServerModule); !set || !enabled {
+				delete(reasons, GitServerModule)
+				skipped[GitServerModule] = "repositories are on " + githostName(lab.Spec.Git.Web())
+			}
+		}
+	}
 	for _, name := range sortedKeys(lab.Spec.Modules) {
 		if _, err := c.Module(name); err != nil {
 			return nil, err
@@ -134,16 +147,34 @@ func (c *Catalog) Resolve(lab *blueprint.Lab) (*Selection, error) {
 			warnings = append(warnings, fmt.Sprintf("settings for module %q are ignored: it is not part of this lab", name))
 		}
 	}
+	if g := lab.Spec.Git; g.GitHub() && len(g.Repos) > 0 {
+		if _, ok := reasons[GitOpsModule]; !ok {
+			warnings = append(warnings, "spec.git.repos are not registered anywhere: Argo CD is not part of this lab (add the gitops profile)")
+		}
+	}
 
 	levels, err := c.order(names)
 	if err != nil {
 		return nil, err
 	}
-	sel := &Selection{Levels: levels, Reasons: reasons, Warnings: warnings}
+	sel := &Selection{Levels: levels, Reasons: reasons, Skipped: skipped, Warnings: warnings}
 	for _, level := range levels {
 		sel.Modules = append(sel.Modules, level...)
 	}
 	return sel, nil
+}
+
+// Modules the Git source of a lab decides about.
+const (
+	// GitServerModule is the in-lab Git server, left out of GitHub labs.
+	GitServerModule = "gitea"
+	// GitOpsModule syncs repositories into the lab; GitHub repositories are
+	// registered with it.
+	GitOpsModule = "argocd"
+)
+
+func githostName(web string) string {
+	return strings.TrimPrefix(strings.TrimPrefix(web, "https://"), "http://")
 }
 
 // order sorts modules into dependency levels and detects cycles.

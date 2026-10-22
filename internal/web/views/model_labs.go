@@ -113,11 +113,13 @@ type WizardView struct {
 	Workers, ControlPlanes, HTTPPort, HTTPSPort int
 	Profiles                                    []ProfileChoice
 	Modules                                     []ModuleChoice
-	EngineCPUs                                  int
-	EngineMemory                                int64
-	Error                                       string
-	Hints                                       []string
-	CRCInstalled                                bool
+	// Git is "gitea" or "github"; GitRepos has one repository per line.
+	Git, GitURL, GitRepos string
+	EngineCPUs            int
+	EngineMemory          int64
+	Error                 string
+	Hints                 []string
+	CRCInstalled          bool
 }
 
 // ProfileChoice is a selectable profile.

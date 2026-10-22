@@ -67,3 +67,7 @@ type KubeContextView struct {
 	Name, Cluster, User, Namespace string
 	Current                        bool
 }
+
+// contextPickerAt is how many kubeconfig contexts the attach form lists
+// as cards; beyond it they get a filter and a scrolling list.
+const contextPickerAt = 8

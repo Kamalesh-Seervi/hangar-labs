@@ -14,25 +14,25 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/catalog"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/blueprint"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/bus"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/config"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/container"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/doctor"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/engine"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/execx"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/fsutil"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/jobs"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/lab"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/module"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/pki"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/provider"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/provider/kind"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/registry"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/secrets"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/store"
+	"github.com/Kamalesh-Seervi/hangar-labs/catalog"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/blueprint"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/bus"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/config"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/container"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/doctor"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/engine"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/execx"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/fsutil"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/jobs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/lab"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/module"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/pki"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/provider"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/provider/kind"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/registry"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/secrets"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/store"
 )
 
 // App holds configuration and lazily constructed services.
@@ -237,6 +237,10 @@ func (a *App) Engine(ctx context.Context) (*engine.Engine, error) {
 		Paths:    a.Paths,
 		Log:      a.Log,
 		NoProxy:  noProxyHosts(),
+		GitToken: func(ctx context.Context, host string) (string, error) {
+			token, _, err := a.GitToken(ctx, host)
+			return token, err
+		},
 	}), nil
 }
 

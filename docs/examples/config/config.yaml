@@ -106,3 +106,13 @@ mcp:
       targets: [dev, prod]
       tools:
         readOnly: ["*"]          # it only reads files
+
+# GitHub hosts for labs with 'spec.git.provider: github' and the AI agent's
+# Git tools ('hangar git'). Without a token reference hangar uses your GitHub
+# CLI login (gh auth token), if any.
+git:
+  hosts:
+    github.com:
+      tokenRef: keychain:git-github.com     # written by 'hangar git login'
+    github.example.com:                     # GitHub Enterprise Server
+      tokenRef: env:GHE_TOKEN               # 'hangar git login github.example.com --env GHE_TOKEN'

@@ -38,7 +38,7 @@ var scriptIcons = []string{
 	"file-code", "file-text", "info", "key-round", "layout-dashboard", "list-checks", "monitor", "moon", "network",
 	"package", "play", "plug", "plus", "refresh-cw", "rotate-ccw", "scroll-text", "search", "server", "settings",
 	"shield-check", "sparkles", "square", "square-terminal", "stethoscope", "sun", "terminal", "triangle-alert", "trash",
-	"wifi-off", "x", "zap", "rocket", "radar", "sliders-horizontal", "download", "database", "workflow",
+	"wifi-off", "x", "zap", "rocket", "radar", "sliders-horizontal", "download", "database", "workflow", "git-branch",
 }
 
 // ScriptIcon reports whether app.js can render an icon.
@@ -86,6 +86,7 @@ var Nav = []NavGroup{
 		{ID: "ai", Label: "AI providers", Href: "/settings/ai", Icon: "bot"},
 		{ID: "notify", Label: "Notifications", Href: "/settings/notifications", Icon: "bell"},
 		{ID: "clusters", Label: "Clusters", Href: "/settings/clusters", Icon: "network"},
+		{ID: "git", Label: "Git", Href: "/settings/git", Icon: "git-branch"},
 		{ID: "mcp", Label: "MCP", Href: "/mcp", Icon: "plug"},
 	}},
 	{Title: "System", Items: []NavItem{

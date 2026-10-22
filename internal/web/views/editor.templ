@@ -167,15 +167,30 @@ templ WizardPage(p Page, w WizardView) {
 					@FormError(w.Error, w.Hints)
 				}
 				<div class="panel">
-					<div class="panel-head"><h2>
-	@Icon("tag")
-	Identity
-</h2></div>
+					<div class="panel-head">
+						<h2>
+							@Icon("tag")
+							Identity
+						</h2>
+					</div>
 					<div class="panel-body form-grid">
 						<div class="field">
 							<label for="name" class="req">Lab name</label>
-							<input class="input mono" id="name" name="name" value={ w.Name } required pattern="[a-z0-9]([a-z0-9-]*[a-z0-9])?" maxlength="40" autocomplete="off"
-								hx-post="/labs/new/preview" hx-trigger="input changed delay:300ms" hx-target="#wizard-preview" hx-swap="innerHTML" hx-include="#wizard"/>
+							<input
+								class="input mono"
+								id="name"
+								name="name"
+								value={ w.Name }
+								required
+								pattern="[a-z0-9]([a-z0-9-]*[a-z0-9])?"
+								maxlength="40"
+								autocomplete="off"
+								hx-post="/labs/new/preview"
+								hx-trigger="input changed delay:300ms"
+								hx-target="#wizard-preview"
+								hx-swap="innerHTML"
+								hx-include="#wizard"
+							/>
 							<span class="help">Lowercase letters, digits and dashes. Names the cluster (hangar-NAME).</span>
 						</div>
 						<div class="field">
@@ -215,11 +230,48 @@ templ WizardPage(p Page, w WizardView) {
 						</div>
 					</div>
 				</div>
+				<div class="panel git-source">
+					<div class="panel-head">
+						<h2>
+							@Icon("git-branch")
+							Git repositories
+						</h2>
+						<span class="sub">Where Argo CD, from the GitOps profile, reads from.</span>
+					</div>
+					<div class="panel-body stack" hx-post="/labs/new/preview" hx-trigger="change" hx-target="#wizard-preview" hx-swap="innerHTML" hx-include="#wizard">
+						<div class="choices" role="radiogroup" aria-label="Git repositories">
+							<label class="choice">
+								<input type="radio" name="git" value="gitea" checked?={ w.Git != "github" }/>
+								<span class="title">Gitea in the lab</span>
+								<span class="desc">A Git server inside the lab: offline, no token, safe to break. Its repositories go away with the lab.</span>
+							</label>
+							<label class="choice">
+								<input type="radio" name="git" value="github" checked?={ w.Git == "github" }/>
+								<span class="title">GitHub</span>
+								<span class="desc">github.com or GitHub Enterprise Server, with the token from Settings › Git. Gitea is not installed, and the agent can propose fixes as pull requests.</span>
+							</label>
+						</div>
+						<div class="form-grid git-github">
+							<div class="field">
+								<label for="gitURL">GitHub URL</label>
+								<input class="input mono" id="gitURL" name="gitURL" value={ w.GitURL } placeholder="https://github.com" spellcheck="false"/>
+								<span class="help">For GitHub Enterprise Server, its URL.</span>
+							</div>
+							<div class="field">
+								<label for="gitRepos">Repositories</label>
+								<textarea class="input mono" id="gitRepos" name="gitRepos" rows="3" placeholder="acme/platform-config" spellcheck="false">{ w.GitRepos }</textarea>
+								<span class="help">owner/name, one per line. Apply registers them in Argo CD; <a href="/settings/git">connect a token</a>{ " for private ones." }</span>
+							</div>
+						</div>
+					</div>
+				</div>
 				<div class="panel">
-					<div class="panel-head"><h2>
-	@Icon("server")
-	Cluster
-</h2></div>
+					<div class="panel-head">
+						<h2>
+							@Icon("server")
+							Cluster
+						</h2>
+					</div>
 					<div class="panel-body form-grid" hx-post="/labs/new/preview" hx-trigger="change" hx-target="#wizard-preview" hx-swap="innerHTML" hx-include="#wizard">
 						<div class="field">
 							<label for="provider">Provider</label>

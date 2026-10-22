@@ -9,7 +9,7 @@ import (
 )
 
 // Populated at link time by GoReleaser / the Makefile, e.g.
-// -X github.com/Kamalesh-Seervi/hanger-labs/internal/version.version=v0.1.0
+// -X github.com/Kamalesh-Seervi/hangar-labs/internal/version.version=v0.1.0
 var (
 	version = ""
 	commit  = ""

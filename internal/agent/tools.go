@@ -18,11 +18,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/aiops"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/errdefs"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/kube"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/llm"
-	"github.com/Kamalesh-Seervi/hanger-labs/internal/redact"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/aiops"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/errdefs"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/kube"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/llm"
+	"github.com/Kamalesh-Seervi/hangar-labs/internal/redact"
 )
 
 // Tool is a capability offered to models.
@@ -65,6 +65,9 @@ type Env struct {
 	Audit Auditor
 	// Actor names who is calling, for the audit log ("agent:<id>", "mcp").
 	Actor string
+	// Git reaches the GitHub hosts of GitOps repositories; nil leaves the
+	// Git tools without GitHub.
+	Git GitHosting
 
 	mu       sync.Mutex
 	snap     *aiops.Snapshot
@@ -163,10 +166,12 @@ func NewRegistry(lab bool) *Registry {
 	for _, t := range readTools() {
 		r.add(t)
 	}
+	r.add(gitopsChangesTool())
 	if lab {
 		for _, t := range writeTools() {
 			r.add(t)
 		}
+		r.add(proposePullRequestTool())
 	}
 	return r
 }

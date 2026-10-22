@@ -2387,9 +2387,9 @@ func PlanModal(v PlanView) templ.Component {
 
 func planLevel(kind string) string {
 	switch {
-	case strings.Contains(kind, "remove"), strings.Contains(kind, "delete"):
+	case strings.Contains(kind, "remove"), strings.Contains(kind, "delete"), kind == "unregister":
 		return "failed"
-	case strings.Contains(kind, "create"), strings.Contains(kind, "install"):
+	case strings.Contains(kind, "create"), strings.Contains(kind, "install"), kind == "register":
 		return "install"
 	case strings.Contains(kind, "upgrade"), strings.Contains(kind, "repair"), strings.Contains(kind, "start"):
 		return "pending"

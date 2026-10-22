@@ -353,7 +353,7 @@ templ ChannelsPage(p Page, chans []ChannelView) {
 									</td>
 									<td class="small">{ c.Targets }</td>
 									<td>
-										switch {
+										switch  {
 											case c.Desktop:
 												<span class="muted small">–</span>
 											case c.HasURL:
@@ -579,16 +579,29 @@ templ AttachModal(f AttachForm) {
 					</div>
 					<div class="field">
 						<label for="af-kc">Kubeconfig</label>
-						<input class="input mono" id="af-kc" name="kubeconfig" value={ f.Kubeconfig } placeholder="$KUBECONFIG or ~/.kube/config"
-							hx-get="/settings/clusters/new" hx-trigger="change" hx-target="#attach-form" hx-swap="outerHTML" hx-include="closest form"/>
+						<input
+							class="input mono"
+							id="af-kc"
+							name="kubeconfig"
+							value={ f.Kubeconfig }
+							placeholder="$KUBECONFIG or ~/.kube/config"
+							hx-get="/settings/clusters/new"
+							hx-trigger="change"
+							hx-target="#attach-form"
+							hx-swap="outerHTML"
+							hx-include="closest form"
+						/>
 					</div>
 				</div>
 				<div class="field">
-					<span class="label req">Context</span>
+					<span class="label req" id="af-contexts-label">Context</span>
 					if f.ContextsError != "" {
 						<div class="small bad-text">{ f.ContextsError }</div>
 					}
-					<div class="choices">
+					if len(f.Contexts) > contextPickerAt {
+						<input class="input filter-input" type="search" data-filter="#af-contexts .choice" placeholder={ "Filter " + itoa(len(f.Contexts)) + " contexts by name, cluster or namespace…" } aria-label="Filter contexts" autocomplete="off" spellcheck="false"/>
+					}
+					<div class={ "choices", templ.KV("picker", len(f.Contexts) > contextPickerAt) } id="af-contexts" role="radiogroup" aria-labelledby="af-contexts-label">
 						for _, c := range f.Contexts {
 							<label class="choice">
 								<input type="radio" name="context" value={ c.Name } checked?={ c.Name == f.Context || (f.Context == "" && c.Current) } required/>
@@ -598,10 +611,18 @@ templ AttachModal(f AttachForm) {
 										<span class="badge accent">current</span>
 									}
 								</span>
-								<span class="desc mono">{ c.Cluster } · { c.User }</span>
+								<span class="desc mono">
+									{ c.Cluster } · { c.User }
+									if c.Namespace != "" {
+										{ " · namespace " + c.Namespace }
+									}
+								</span>
 							</label>
 						}
 					</div>
+					if len(f.Contexts) > contextPickerAt {
+						<span class="help">Contexts with the same cluster and user give hangar the same access: it scans every namespace it may read, whatever the context's namespace. On OpenShift, oc adds one context per project, so any of them will do.</span>
+					}
 				</div>
 				<div class="field">
 					<label for="af-policy">Data policy</label>
